@@ -33,14 +33,67 @@ No cloud. No open ports. No public DNS. No trust required in the host.
 |---|---|
 | **Zero-Knowledge at rest** | Config, session tokens and persistent internal state are stored encrypted. The server holds no keys until you provide your passphrase. |
 | **In-memory isolation** | Secrets (session keys, Ed25519 private keys, master keys) are never written to disk in plaintext. |
-| **Tor-native** | Umbela launches and controls a Tor daemon that publishes a v3 Hidden Service automatically. Reachable only through Tor. |
+| **Tor-native** | Umbela launches and controls a Tor daemon that publishes a v3 Hidden Service automatically. Reachable only through Tor, and only by devices you paired (Tor client authorization). |
 | **Private face recognition** | Face embeddings and person profiles live inside your encrypted vault, never in a third party's cloud. |
 | **Single binary** | Written in Go with a minimal attack surface. It only needs libvips, OpenSSL and the `tor` executable, which the packages install for you. |
 | **Fast, reliable storage** | SQLite in WAL mode with Bun ORM, tuned for concurrent reads and atomic transactions. |
 
 ## Installation
 
-Download the file for your system from the [**Releases**](../../releases) page. Pick `amd64` for regular PCs and Intel Macs, and `arm64` for Apple Silicon, Raspberry Pi 3/4/5 and other ARM 64-bit machines.
+### Downloads
+
+These links always point to the latest version:
+
+| System | Download |
+|---|---|
+| Linux x86-64 | [umbela-cli-linux-amd64.tar.gz](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-linux-amd64.tar.gz) |
+| Linux ARM64 / Raspberry Pi | [umbela-cli-linux-arm64.tar.gz](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-linux-arm64.tar.gz) |
+| macOS Apple Silicon | [umbela-cli-darwin-arm64.tar.gz](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-darwin-arm64.tar.gz) |
+| macOS Intel | [umbela-cli-darwin-amd64.tar.gz](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-darwin-amd64.tar.gz) |
+| Windows x86-64 | [umbela-cli-windows-amd64.zip](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-windows-amd64.zip) |
+| Debian / Ubuntu (`.deb`), Fedora (`.rpm`), Arch (`.pkg.tar.zst`) | Their file names include the version, so pick them from the [**Releases**](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest) page. |
+
+Every file shows its SHA-256 on the release page; compare it with your download before running it.
+
+**Recommended:** download the file for your system from the [**Releases**](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest) page and install it as described below (or use the curl option after the table). Pick `amd64` for regular PCs and Intel Macs, and `arm64` for Apple Silicon, Raspberry Pi 3/4/5 and other ARM 64-bit machines.
+
+### Alternative: install with curl
+
+If you prefer the terminal, you can download and install the same files with curl. Pick your system:
+
+```bash
+REPO=https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download
+
+# Linux (amd64 or arm64)
+ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+curl -fsSLO "$REPO/umbela-cli-linux-$ARCH.tar.gz"
+tar -xzf "umbela-cli-linux-$ARCH.tar.gz"
+sudo mv umbela-cli /usr/local/bin/
+sudo mkdir -p /usr/local/lib/umbela && sudo mv libonnxruntime.so.* /usr/local/lib/umbela/
+
+# macOS (Apple Silicon)
+curl -fsSLO "$REPO/umbela-cli-darwin-arm64.tar.gz"
+tar -xzf umbela-cli-darwin-arm64.tar.gz
+sudo mv umbela-cli /usr/local/bin/
+sudo mkdir -p /usr/local/lib/umbela && sudo mv libonnxruntime.*.dylib /usr/local/lib/umbela/
+```
+
+On Windows (PowerShell):
+
+```powershell
+curl.exe -fsSLO https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-windows-amd64.zip
+Expand-Archive umbela-cli-windows-amd64.zip -DestinationPath C:\Umbela
+Get-ChildItem C:\Umbela -Recurse | Unblock-File
+```
+
+The `.deb` and `.rpm` packages include the version in their file name, so look up the exact name on the [Releases](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest) page, or let the GitHub CLI pick it:
+
+```bash
+gh release download --repo UmbelaPhotos/Umbela-Server --pattern '*_amd64.deb'
+sudo apt install ./umbela_*_amd64.deb
+```
+
+The tarball installs still need libvips, OpenSSL and Tor (see the sections below). To check a download, compare it with the SHA-256 shown on the release page.
 
 ### Linux
 
@@ -149,54 +202,77 @@ You need Go (the version in `go.mod`), a C compiler, `pkg-config`, and the libvi
 CGO_ENABLED=1 go build -o umbela-cli ./cmd/umbela-cli
 ```
 
-Face recognition also needs the [ONNX Runtime](https://github.com/microsoft/onnxruntime/releases) shared library, version 1.31.0 exactly. Point `UMBELA_ORT_LIB` to it, or the server will start with face recognition turned off.
+Face recognition also needs the ONNX Runtime shared library, version 1.31.0 exactly. The official repository on GitHub is no longer available, so the release builds take the library from the official `onnxruntime` wheels on [PyPI](https://pypi.org/project/onnxruntime/1.31.0/#files) and check them against a pinned SHA-256 (see `.github/workflows/release.yml`). Point `UMBELA_ORT_LIB` to the file, or the server will start with face recognition turned off. Umbela turns off ONNX Runtime telemetry on startup.
 
 ## Getting Started
 
-After installing, run the following commands from a terminal.
+Install Umbela first (see [Installation](#installation)).
 
-### 1. Create your Vault
+### Using Umbela
+
+Run these from a terminal. **You never type your username on the command line**: every command asks for it, and then for your password, with the input hidden. Nothing sensitive stays in your shell history.
+
+#### 1. Create your Vault
 
 ```bash
 umbela-cli create
 ```
 
-Initializes a new encrypted Vault. You will be asked for a passphrase.
+Asks for a username, a password and its confirmation. It initializes the encrypted Vault and generates the Tor keys of your `.onion` address, which are stored encrypted inside the Vault.
 
-### 2. Add your photos
+#### 2. Add your photos
 
 ```bash
-umbela-cli add <username> <path-to-images>
+umbela-cli add <path-to-images>
 ```
 
-The path can be a folder of regular images or a **Google Takeout ZIP** export. Both are supported.
+The path can be a folder of regular images or a **Google Takeout ZIP** export. Both are supported. The command asks for your username and password first.
 
 ```bash
 # Regular images
-umbela-cli add alice ~/Pictures/vacation
+umbela-cli add ~/Pictures/vacation
 
 # Google Takeout ZIP
-umbela-cli add alice ~/Downloads/takeout-20260101.zip
+umbela-cli add ~/Downloads/takeout-20260101.zip
+
+# Do not create albums from the folders
+umbela-cli add --no-albums ~/Pictures/vacation
 ```
 
-### 3. Pair your phone
+#### 3. Pair your phone
 
 ```bash
-umbela-cli pair <username>
+umbela-cli pair
 ```
 
-Pairs your phone with your Umbela server.
+Shows a QR code in the terminal. Scan it with the Umbela app, then press **Enter** (or any key) to authorize that device. Press **q** or **Ctrl+C** to cancel, and nothing is saved.
 
-### 4. Start the server
+- The QR contains the private key that lets one phone reach your server, so it is shown on the terminal's alternate screen. When you finish or cancel, the QR and the pairing link **disappear** from the screen and from the scrollback.
+- Only paired devices can reach your `.onion` address: the Hidden Service uses Tor client authorization, so anyone without a paired key cannot even see that the service exists.
+- To pair another phone, run `pair` again. Each device gets its own key.
+- `pair` needs an interactive terminal, and a server that is already running must be restarted (`stop`, then `start`) to accept the new device.
+
+#### 4. Start the server
 
 ```bash
-umbela-cli start <username> 
+umbela-cli start
 ```
 
-Unlocks the Vault in RAM, starts the Tor daemon and brings your private `.onion` service online.
+Unlocks the Vault in RAM, starts the Tor daemon and brings your private `.onion` service online. **The server runs in the background**: the command returns when the service is up, and you can close the terminal.
 
-> **Note:** the first start can take up to 10 minutes (usually 1-3, longer on slow connections or a Raspberry Pi). Your server must first connect to the Tor network, build its circuits and publish its `.onion` address. Until that finishes, your phone will not be able to connect. If pairing fails right after starting, wait a minute and try again.
+> **Note:** the first start can take up to 10 minutes (usually 1-3, longer on slow connections or a Raspberry Pi). Your server must first connect to the Tor network, build its circuits and publish its `.onion` address. Until that finishes, your phone will not be able to connect. If it fails right after starting, wait a minute and try again.
 
+#### 5. Stop the server
+
+```bash
+umbela-cli stop
+```
+
+Asks for your credentials, shuts the background server down cleanly (closing the database and Tor) and waits until it exits. Starting a server that is already running reports its process ID instead of launching a second one.
+
+### Where is my data?
+
+Everything lives in `~/.umbela` (`C:\Users\<you>\.umbela` on Windows). Set the `UMBELA_HOME` environment variable to use another folder. The folder is created for you if it does not exist.
 
 ## Architecture and Design Principles
 
@@ -265,13 +341,14 @@ erDiagram
 ├── cmd
 │   ├── umbela-cli              # Command-line entry point
 │   │   ├── cmd
-│   │   │   ├── add.go          # `umbela-cli add`: import images / Takeout ZIPs
+│   │   │   ├── add.go          # `umbela-cli add <path>`: import images / Takeout ZIPs
 │   │   │   ├── create.go       # `umbela-cli create`: initialize a new Vault
 │   │   │   ├── errors.go
 │   │   │   ├── middleware.go
-│   │   │   ├── pair.go         # `umbela-cli <username> pair`: pair a phone
+│   │   │   ├── pair.go         # `umbela-cli pair`: authorize a phone with a QR
 │   │   │   ├── root.go         # Cobra root command
-│   │   │   └── start.go        # `umbela-cli <username> start`: run the server
+│   │   │   ├── start.go        # `umbela-cli start`: run the server in the background
+│   │   │   └── stop.go         # `umbela-cli stop`: stop the background server
 │   │   └── main.go
 │   └── umbela-desktop
 ├── go.mod
@@ -297,10 +374,12 @@ erDiagram
 │   │   ├── clean_bytes.go      # RAM hygiene (CleanBytes)
 │   │   ├── hmac_sha256.go
 │   │   └── salt.go
+│   ├── daemon                  # Background process control (start/stop)
 │   ├── db
 │   │   ├── database.go
 │   │   ├── errors.go
 │   │   └── test_database.go
+│   ├── faces                   # Face detection and recognition (ONNX Runtime)
 │   ├── image
 │   │   ├── processor.go
 │   │   └── processor_test.go
@@ -326,7 +405,9 @@ erDiagram
 
 | Path | Responsibility |
 |---|---|
-| `cmd/umbela-cli` | Cobra-based CLI: `create`, `add`, `pair` and `start`. |
+| `cmd/umbela-cli` | Cobra-based CLI: `create`, `add`, `pair`, `start` and `stop`. |
+| `internal/daemon` | Runs the server in the background and handles `stop`. |
+| `internal/faces` | Private face detection and recognition with ONNX Runtime. |
 | `internal/api` | Protocol Buffers definitions (`auth`, `photo`), generated code, server and interceptors. |
 | `internal/auth` | Session handling and key agent. |
 | `internal/crypto` | Argon2id, AES-256-GCM, HMAC-SHA256, salt generation and memory sanitization. |
@@ -343,15 +424,23 @@ Umbela uses [Cobra](https://github.com/spf13/cobra) for a structured, modular an
 ```text
 umbela-cli [command] [flags]
 
-Main commands:
-  create                      Initializes a new Vault: derives the KEK,
-                              generates the Ed25519 network keys and creates
-                              the encrypted database.
-  add <username> <path>       Imports images or a Google Takeout ZIP into the Vault.
-  pair <username>             Pairs a phone with the server.
-  start <username>            Unlocks the Vault in RAM, starts the Tor controller
-                              and exposes the server API.
+Main commands (all except `create` ask for username and password):
+  create                Initializes a new Vault: derives the KEK, generates the
+                        Tor keys for the .onion address and creates the
+                        encrypted database.
+  add <path>            Imports images or a Google Takeout ZIP into the Vault.
+                        Flag: --no-albums  do not create albums.
+  pair                  Shows a QR code to authorize a phone. The QR disappears
+                        from the screen when you finish.
+  start                 Unlocks the Vault in RAM, starts Tor and runs the
+                        server in the background.
+  stop                  Stops the background server.
 ```
+
+| Variable | Purpose |
+|---|---|
+| `UMBELA_HOME` | Folder where the Vaults are stored. Defaults to `~/.umbela`. |
+| `UMBELA_ORT_LIB` | Path to the ONNX Runtime library used for face recognition. |
 
 ## Tech Stack
 
