@@ -38,6 +38,36 @@ No cloud. No open ports. No public DNS. No trust required in the host.
 | **Single binary** | Written in Go with a minimal attack surface. It only needs libvips, OpenSSL and the `tor` executable, which the packages install for you. |
 | **Fast, reliable storage** | SQLite in WAL mode with Bun ORM, tuned for concurrent reads and atomic transactions. |
 
+## AI in Umbela
+
+All the models run on the user's own computer, on CPU, with ONNX Runtime. No photo, face or search leaves it.
+
+- **People:** faces are detected with YuNet, described with SFace and grouped by person.
+- **Search:** SigLIP 2 finds photos from a sentence, with an optional filter by person.
+- **Your own models:** `umbela-cli add-ai-model` adds face, search, detection and classification ONNX models (see [AI Models](#ai-models)).
+- **One background worker** analyzes the library in small batches, and the app shows the boxes and labels and turns models on or off.
+
+As a demonstration we added a YOLO26n face detector that we trained and two retinopathy classifiers.
+
+| Evaluation | Result |
+|---|---|
+| Our face detector, test set (6,818 images, 80,153 faces) | AP50 0.651, against 0.473 for YuNet |
+| Face verification with YuNet + SFace (3,182 LFW pairs) | 99.5 % accuracy, 100 % precision, 98.9 % recall |
+
+The detector test set comes from the same combined dataset used to train it, which may favor it. The classifiers are only a demo, not a medical device.
+
+<table>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/face-detection.jpg" alt="Boxes of our face detector in the app" width="500"><br>Our face detector</td>
+    <td align="center"><img src="docs/screenshots/models.jpg" alt="AI models screen" width="230"><br>Model switches</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/search-cat.jpg" alt="Search results for Cat" width="230"><br>Search: "Cat"</td>
+    <td align="center"><img src="docs/screenshots/search-forest.jpg" alt="Search results for forrest" width="230"><br>Search: "forrest"</td>
+    <td align="center"><img src="docs/screenshots/classification.jpg" alt="Labels of two classifiers on a retina image" width="230"><br>Two classifiers side by side</td>
+  </tr>
+</table>
+
 ## Installation
 
 ### Downloads
