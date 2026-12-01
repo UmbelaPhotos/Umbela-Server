@@ -60,7 +60,7 @@ func TestFaceScanner(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- v.RunFaceScanner(ctx) }()
+	go func() { done <- v.RunAIWorker(ctx) }()
 
 	deadline := time.Now().Add(2 * time.Minute)
 	for {

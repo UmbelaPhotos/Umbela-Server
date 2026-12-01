@@ -117,6 +117,11 @@ func runMigrations(db *bun.DB) error {
 	// photo is deleted the cover is cleared by the database itself.
 	const coverFK = `("cover_photo_id") REFERENCES "photos" ("id") ON DELETE SET NULL`
 
+	const (
+		photoFK = `("photo_id") REFERENCES "photos" ("id") ON DELETE CASCADE`
+		albumFK = `("album_id") REFERENCES "albums" ("id") ON DELETE CASCADE`
+	)
+
 	tables := []struct {
 		model any
 		fks   []string
@@ -127,6 +132,11 @@ func runMigrations(db *bun.DB) error {
 		{(*models.Album)(nil), []string{coverFK}},
 		{(*models.AlbumPhoto)(nil), nil},
 		{(*models.PhotoFace)(nil), nil},
+		{(*models.PhotoVector)(nil), []string{photoFK}},
+		{(*models.AIModel)(nil), []string{albumFK}},
+		{(*models.ModelRun)(nil), []string{photoFK}},
+		{(*models.PhotoDetection)(nil), []string{photoFK}},
+		{(*models.PhotoClassification)(nil), []string{photoFK}},
 	}
 
 	for _, t := range tables {
@@ -144,6 +154,16 @@ func runMigrations(db *bun.DB) error {
 		`CREATE INDEX IF NOT EXISTS idx_photos_faces_pending ON photos (faces_scanned_at)`,
 	); err != nil {
 		return fmt.Errorf("creating face scan index: %w", err)
+	}
+
+	// Only one default model for each type, and each file is added once.
+	for _, index := range []string{
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_models_default ON ai_models (model_type) WHERE is_default`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_models_file ON ai_models (model_type, hash)`,
+	} {
+		if _, err := db.ExecContext(ctx, index); err != nil {
+			return fmt.Errorf("creating model index: %w", err)
+		}
 	}
 
 	// The timeline pages by (captured_at, id) and the month buckets scan

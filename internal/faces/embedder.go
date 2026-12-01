@@ -9,7 +9,8 @@ import (
 	ort "github.com/yalue/onnxruntime_go"
 )
 
-// embedder runs SFace: an aligned 112x112 face in, a 128-number vector out.
+// embedder runs SFace or a model like it: an aligned 112x112 face in, a vector
+// out.
 type embedder struct {
 	mu      sync.Mutex
 	session *ort.AdvancedSession
@@ -37,8 +38,9 @@ func newEmbedder(model []byte) (*embedder, error) {
 	if len(outputs) != 1 {
 		return nil, fmt.Errorf("expected 1 output, the model has %d", len(outputs))
 	}
-	if n := elementCount(outputs[0].Dimensions); n != 0 && n != EmbeddingSize {
-		return nil, fmt.Errorf("model outputs %d values, expected %d, is it SFace?", n, EmbeddingSize)
+	dims := outputs[0].Dimensions
+	if len(dims) != 2 || dims[1] <= 0 {
+		return nil, fmt.Errorf("model output has shape %v, expected 1xN", dims)
 	}
 
 	e := &embedder{}
@@ -46,7 +48,7 @@ func newEmbedder(model []byte) (*embedder, error) {
 	if err != nil {
 		return nil, fmt.Errorf("creating input tensor: %w", err)
 	}
-	e.output, err = ort.NewEmptyTensor[float32](ort.NewShape(1, EmbeddingSize))
+	e.output, err = ort.NewEmptyTensor[float32](ort.NewShape(1, dims[1]))
 	if err != nil {
 		e.close()
 		return nil, fmt.Errorf("creating output tensor: %w", err)
@@ -100,7 +102,7 @@ func (e *embedder) embed(aligned *image.RGBA) ([]float32, error) {
 		return nil, fmt.Errorf("running embedder: %w", err)
 	}
 
-	out := make([]float32, EmbeddingSize)
+	out := make([]float32, len(e.output.GetData()))
 	copy(out, e.output.GetData())
 
 	var norm float64

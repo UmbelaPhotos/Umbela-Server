@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 
 	"umbela-server/internal/models"
 
@@ -20,6 +21,31 @@ func NewFaceRepository(db *bun.DB) *FaceRepository {
 	return &FaceRepository{db: db}
 }
 
+// CountPeople returns how many people there are.
+func (r *FaceRepository) CountPeople(ctx context.Context) (int, error) {
+	n, err := r.db.NewSelect().Model((*models.Face)(nil)).Count(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("counting people: %w", err)
+	}
+	return int(n), nil
+}
+
+// deleteFaceData deletes every person, so the photos are scanned again.
+func deleteFaceData(ctx context.Context, db bun.IDB) error {
+	for _, model := range []any{(*models.PhotoFace)(nil), (*models.Face)(nil)} {
+		if _, err := db.NewDelete().Model(model).Where("1 = 1").Exec(ctx); err != nil {
+			return fmt.Errorf("deleting face data: %w", err)
+		}
+	}
+	if _, err := db.NewUpdate().Model((*models.Photo)(nil)).
+		Set("faces_scanned_at = 0").
+		Where("1 = 1").
+		Exec(ctx); err != nil {
+		return fmt.Errorf("marking the photos to be scanned: %w", err)
+	}
+	return nil
+}
+
 // ScanResult is everything a face scan of one photo changes in the database.
 type ScanResult struct {
 	PhotoID       string
@@ -27,7 +53,12 @@ type ScanResult struct {
 	UpdatedPeople []*models.Face      // existing people whose centroid changed
 	Links         []*models.PhotoFace // one per face found in the photo
 	ScannedAt     int64
+	ModelIDs      []string // user face models that made the scan, sorted
 }
+
+// ErrFaceModelsChanged is returned when the face models were replaced while a
+// photo was being scanned.
+var ErrFaceModelsChanged = errors.New("the face models changed")
 
 // PendingPhotos returns up to limit photos that have not been scanned yet.
 func (r *FaceRepository) PendingPhotos(ctx context.Context, limit int) ([]*models.Photo, error) {
@@ -68,6 +99,26 @@ func (r *FaceRepository) ListPeople(ctx context.Context) ([]*models.Face, error)
 // of a scan behind.
 func (r *FaceRepository) SaveScan(ctx context.Context, s ScanResult) error {
 	return r.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		// Writing first locks the database, so the models cannot change after
+		// they are checked.
+		if _, err := tx.NewUpdate().
+			Model((*models.Photo)(nil)).
+			Set("faces_scanned_at = ?", s.ScannedAt).
+			Where("id = ?", s.PhotoID).
+			Exec(ctx); err != nil {
+			return fmt.Errorf("marking photo %s as scanned: %w", s.PhotoID, err)
+		}
+		var modelIDs []string
+		if err := tx.NewSelect().Model((*models.AIModel)(nil)).
+			Column("id").
+			Where("model_type IN (?)", bun.In([]models.ModelType{models.ModelFaceDetection, models.ModelFaceEmbedding})).
+			OrderExpr("id").
+			Scan(ctx, &modelIDs); err != nil {
+			return fmt.Errorf("reading the face models: %w", err)
+		}
+		if !slices.Equal(modelIDs, s.ModelIDs) {
+			return ErrFaceModelsChanged
+		}
 		if len(s.NewPeople) > 0 {
 			if _, err := tx.NewInsert().Model(&s.NewPeople).Returning("").Exec(ctx); err != nil {
 				return fmt.Errorf("inserting people: %w", err)
@@ -82,13 +133,6 @@ func (r *FaceRepository) SaveScan(ctx context.Context, s ScanResult) error {
 			if _, err := tx.NewInsert().Model(&s.Links).On("CONFLICT (photo_id, face_id) DO NOTHING").Returning("").Exec(ctx); err != nil {
 				return fmt.Errorf("linking faces to photo %s: %w", s.PhotoID, err)
 			}
-		}
-		if _, err := tx.NewUpdate().
-			Model((*models.Photo)(nil)).
-			Set("faces_scanned_at = ?", s.ScannedAt).
-			Where("id = ?", s.PhotoID).
-			Exec(ctx); err != nil {
-			return fmt.Errorf("marking photo %s as scanned: %w", s.PhotoID, err)
 		}
 		return nil
 	})

@@ -7,6 +7,7 @@ import (
 	"umbela-server/internal/config"
 	"umbela-server/internal/db"
 	"umbela-server/internal/image"
+	"umbela-server/internal/search"
 
 	"github.com/uptrace/bun"
 )
@@ -21,11 +22,15 @@ type Vault struct {
 	// Lock and Unlock take it for writing.
 	mu sync.RWMutex
 
-	// Face scanner lifecycle (see lock.go).
-	scanMu     sync.Mutex
-	scanParent context.Context
-	scanCancel context.CancelFunc
-	scanDone   chan struct{}
+	// AI worker lifecycle (see lock.go).
+	workerMu     sync.Mutex
+	workerParent context.Context
+	workerCancel context.CancelFunc
+	workerDone   chan struct{}
+
+	searchMu    sync.Mutex
+	search      *search.Engine
+	searchModel string // hash of the user model in search, "" for the bundled one
 }
 
 func NewVault(path string, cfg *config.VaultConfig) *Vault {
@@ -52,6 +57,8 @@ func (v *Vault) SetUp() error {
 }
 
 func (v *Vault) ShutDown() error {
+	v.closeSearchEngine()
+
 	if v.imageProcessor != nil {
 		v.imageProcessor.Shutdown()
 		v.imageProcessor = nil

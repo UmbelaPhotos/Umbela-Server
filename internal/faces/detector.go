@@ -28,9 +28,10 @@ type detector struct {
 	cls, obj      [3]*ort.Tensor[float32]
 	bbox, kps     [3]*ort.Tensor[float32]
 	width, height int
+	threshold     float32
 }
 
-func newDetector(model []byte) (*detector, error) {
+func newDetector(model []byte, threshold float32) (*detector, error) {
 	inputs, outputs, err := ort.GetInputOutputInfoWithONNXData(model)
 	if err != nil {
 		return nil, fmt.Errorf("reading model info: %w", err)
@@ -39,7 +40,7 @@ func newDetector(model []byte) (*detector, error) {
 		return nil, fmt.Errorf("expected 1 input, the model has %d", len(inputs))
 	}
 
-	d := &detector{width: defaultInputSize, height: defaultInputSize}
+	d := &detector{width: defaultInputSize, height: defaultInputSize, threshold: threshold}
 	// A fixed input size is baked into some exports of the model.
 	if dims := inputs[0].Dimensions; len(dims) == 4 && dims[2] > 0 && dims[3] > 0 {
 		d.height, d.width = int(dims[2]), int(dims[3])
@@ -195,7 +196,7 @@ func (d *detector) decode() []Detection {
 			for c := 0; c < cols; c++ {
 				idx := r*cols + c
 				score := float32(math.Sqrt(float64(clamp01(cls[idx]) * clamp01(obj[idx]))))
-				if score < scoreThreshold {
+				if score < d.threshold {
 					continue
 				}
 
@@ -228,7 +229,7 @@ func nms(dets []Detection, iouThreshold float32) []Detection {
 	for _, d := range dets {
 		overlaps := false
 		for _, k := range keep {
-			if iou(d.Box, k.Box) > iouThreshold {
+			if IoU(d.Box, k.Box) > iouThreshold {
 				overlaps = true
 				break
 			}
@@ -240,7 +241,8 @@ func nms(dets []Detection, iouThreshold float32) []Detection {
 	return keep
 }
 
-func iou(a, b Rect) float32 {
+// IoU is how much two boxes overlap, from 0 to 1.
+func IoU(a, b Rect) float32 {
 	ix := max(0, min(a.X2, b.X2)-max(a.X1, b.X1))
 	iy := max(0, min(a.Y2, b.Y2)-max(a.Y1, b.Y1))
 	inter := ix * iy

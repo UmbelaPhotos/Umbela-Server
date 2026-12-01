@@ -78,6 +78,14 @@ const (
 	PhotoServiceSetAlbumCoverProcedure = "/umbela.v1.PhotoService/SetAlbumCover"
 	// PhotoServiceListPlacesProcedure is the fully-qualified name of the PhotoService's ListPlaces RPC.
 	PhotoServiceListPlacesProcedure = "/umbela.v1.PhotoService/ListPlaces"
+	// PhotoServiceSearchPhotosProcedure is the fully-qualified name of the PhotoService's SearchPhotos
+	// RPC.
+	PhotoServiceSearchPhotosProcedure = "/umbela.v1.PhotoService/SearchPhotos"
+	// PhotoServiceListAIModelsProcedure is the fully-qualified name of the PhotoService's ListAIModels
+	// RPC.
+	PhotoServiceListAIModelsProcedure = "/umbela.v1.PhotoService/ListAIModels"
+	// PhotoServiceSetAIModelProcedure is the fully-qualified name of the PhotoService's SetAIModel RPC.
+	PhotoServiceSetAIModelProcedure = "/umbela.v1.PhotoService/SetAIModel"
 	// PhotoServiceFilterNewPhotosProcedure is the fully-qualified name of the PhotoService's
 	// FilterNewPhotos RPC.
 	PhotoServiceFilterNewPhotosProcedure = "/umbela.v1.PhotoService/FilterNewPhotos"
@@ -105,6 +113,9 @@ var (
 	photoServiceCreateAlbumMethodDescriptor        = photoServiceServiceDescriptor.Methods().ByName("CreateAlbum")
 	photoServiceSetAlbumCoverMethodDescriptor      = photoServiceServiceDescriptor.Methods().ByName("SetAlbumCover")
 	photoServiceListPlacesMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("ListPlaces")
+	photoServiceSearchPhotosMethodDescriptor       = photoServiceServiceDescriptor.Methods().ByName("SearchPhotos")
+	photoServiceListAIModelsMethodDescriptor       = photoServiceServiceDescriptor.Methods().ByName("ListAIModels")
+	photoServiceSetAIModelMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("SetAIModel")
 	photoServiceFilterNewPhotosMethodDescriptor    = photoServiceServiceDescriptor.Methods().ByName("FilterNewPhotos")
 	photoServiceUploadPhotoMethodDescriptor        = photoServiceServiceDescriptor.Methods().ByName("UploadPhoto")
 )
@@ -130,6 +141,10 @@ type PhotoServiceClient interface {
 	CreateAlbum(context.Context, *connect.Request[pb.CreateAlbumRequest]) (*connect.Response[pb.CreateAlbumResponse], error)
 	SetAlbumCover(context.Context, *connect.Request[pb.SetAlbumCoverRequest]) (*connect.Response[pb.SetAlbumCoverResponse], error)
 	ListPlaces(context.Context, *connect.Request[pb.ListPlacesRequest]) (*connect.Response[pb.ListPlacesResponse], error)
+	SearchPhotos(context.Context, *connect.Request[pb.SearchPhotosRequest]) (*connect.Response[pb.SearchPhotosResponse], error)
+	// The models added by the user, and which ones are in use.
+	ListAIModels(context.Context, *connect.Request[pb.ListAIModelsRequest]) (*connect.Response[pb.ListAIModelsResponse], error)
+	SetAIModel(context.Context, *connect.Request[pb.SetAIModelRequest]) (*connect.Response[pb.SetAIModelResponse], error)
 	// Phone backup: ask which hashes the vault lacks, then upload those.
 	FilterNewPhotos(context.Context, *connect.Request[pb.FilterNewPhotosRequest]) (*connect.Response[pb.FilterNewPhotosResponse], error)
 	UploadPhoto(context.Context, *connect.Request[pb.UploadPhotoRequest]) (*connect.Response[pb.UploadPhotoResponse], error)
@@ -241,6 +256,24 @@ func NewPhotoServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(photoServiceListPlacesMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
+		searchPhotos: connect.NewClient[pb.SearchPhotosRequest, pb.SearchPhotosResponse](
+			httpClient,
+			baseURL+PhotoServiceSearchPhotosProcedure,
+			connect.WithSchema(photoServiceSearchPhotosMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
+		listAIModels: connect.NewClient[pb.ListAIModelsRequest, pb.ListAIModelsResponse](
+			httpClient,
+			baseURL+PhotoServiceListAIModelsProcedure,
+			connect.WithSchema(photoServiceListAIModelsMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
+		setAIModel: connect.NewClient[pb.SetAIModelRequest, pb.SetAIModelResponse](
+			httpClient,
+			baseURL+PhotoServiceSetAIModelProcedure,
+			connect.WithSchema(photoServiceSetAIModelMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
 		filterNewPhotos: connect.NewClient[pb.FilterNewPhotosRequest, pb.FilterNewPhotosResponse](
 			httpClient,
 			baseURL+PhotoServiceFilterNewPhotosProcedure,
@@ -274,6 +307,9 @@ type photoServiceClient struct {
 	createAlbum        *connect.Client[pb.CreateAlbumRequest, pb.CreateAlbumResponse]
 	setAlbumCover      *connect.Client[pb.SetAlbumCoverRequest, pb.SetAlbumCoverResponse]
 	listPlaces         *connect.Client[pb.ListPlacesRequest, pb.ListPlacesResponse]
+	searchPhotos       *connect.Client[pb.SearchPhotosRequest, pb.SearchPhotosResponse]
+	listAIModels       *connect.Client[pb.ListAIModelsRequest, pb.ListAIModelsResponse]
+	setAIModel         *connect.Client[pb.SetAIModelRequest, pb.SetAIModelResponse]
 	filterNewPhotos    *connect.Client[pb.FilterNewPhotosRequest, pb.FilterNewPhotosResponse]
 	uploadPhoto        *connect.Client[pb.UploadPhotoRequest, pb.UploadPhotoResponse]
 }
@@ -358,6 +394,21 @@ func (c *photoServiceClient) ListPlaces(ctx context.Context, req *connect.Reques
 	return c.listPlaces.CallUnary(ctx, req)
 }
 
+// SearchPhotos calls umbela.v1.PhotoService.SearchPhotos.
+func (c *photoServiceClient) SearchPhotos(ctx context.Context, req *connect.Request[pb.SearchPhotosRequest]) (*connect.Response[pb.SearchPhotosResponse], error) {
+	return c.searchPhotos.CallUnary(ctx, req)
+}
+
+// ListAIModels calls umbela.v1.PhotoService.ListAIModels.
+func (c *photoServiceClient) ListAIModels(ctx context.Context, req *connect.Request[pb.ListAIModelsRequest]) (*connect.Response[pb.ListAIModelsResponse], error) {
+	return c.listAIModels.CallUnary(ctx, req)
+}
+
+// SetAIModel calls umbela.v1.PhotoService.SetAIModel.
+func (c *photoServiceClient) SetAIModel(ctx context.Context, req *connect.Request[pb.SetAIModelRequest]) (*connect.Response[pb.SetAIModelResponse], error) {
+	return c.setAIModel.CallUnary(ctx, req)
+}
+
 // FilterNewPhotos calls umbela.v1.PhotoService.FilterNewPhotos.
 func (c *photoServiceClient) FilterNewPhotos(ctx context.Context, req *connect.Request[pb.FilterNewPhotosRequest]) (*connect.Response[pb.FilterNewPhotosResponse], error) {
 	return c.filterNewPhotos.CallUnary(ctx, req)
@@ -389,6 +440,10 @@ type PhotoServiceHandler interface {
 	CreateAlbum(context.Context, *connect.Request[pb.CreateAlbumRequest]) (*connect.Response[pb.CreateAlbumResponse], error)
 	SetAlbumCover(context.Context, *connect.Request[pb.SetAlbumCoverRequest]) (*connect.Response[pb.SetAlbumCoverResponse], error)
 	ListPlaces(context.Context, *connect.Request[pb.ListPlacesRequest]) (*connect.Response[pb.ListPlacesResponse], error)
+	SearchPhotos(context.Context, *connect.Request[pb.SearchPhotosRequest]) (*connect.Response[pb.SearchPhotosResponse], error)
+	// The models added by the user, and which ones are in use.
+	ListAIModels(context.Context, *connect.Request[pb.ListAIModelsRequest]) (*connect.Response[pb.ListAIModelsResponse], error)
+	SetAIModel(context.Context, *connect.Request[pb.SetAIModelRequest]) (*connect.Response[pb.SetAIModelResponse], error)
 	// Phone backup: ask which hashes the vault lacks, then upload those.
 	FilterNewPhotos(context.Context, *connect.Request[pb.FilterNewPhotosRequest]) (*connect.Response[pb.FilterNewPhotosResponse], error)
 	UploadPhoto(context.Context, *connect.Request[pb.UploadPhotoRequest]) (*connect.Response[pb.UploadPhotoResponse], error)
@@ -496,6 +551,24 @@ func NewPhotoServiceHandler(svc PhotoServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(photoServiceListPlacesMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
+	photoServiceSearchPhotosHandler := connect.NewUnaryHandler(
+		PhotoServiceSearchPhotosProcedure,
+		svc.SearchPhotos,
+		connect.WithSchema(photoServiceSearchPhotosMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
+	photoServiceListAIModelsHandler := connect.NewUnaryHandler(
+		PhotoServiceListAIModelsProcedure,
+		svc.ListAIModels,
+		connect.WithSchema(photoServiceListAIModelsMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
+	photoServiceSetAIModelHandler := connect.NewUnaryHandler(
+		PhotoServiceSetAIModelProcedure,
+		svc.SetAIModel,
+		connect.WithSchema(photoServiceSetAIModelMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
 	photoServiceFilterNewPhotosHandler := connect.NewUnaryHandler(
 		PhotoServiceFilterNewPhotosProcedure,
 		svc.FilterNewPhotos,
@@ -542,6 +615,12 @@ func NewPhotoServiceHandler(svc PhotoServiceHandler, opts ...connect.HandlerOpti
 			photoServiceSetAlbumCoverHandler.ServeHTTP(w, r)
 		case PhotoServiceListPlacesProcedure:
 			photoServiceListPlacesHandler.ServeHTTP(w, r)
+		case PhotoServiceSearchPhotosProcedure:
+			photoServiceSearchPhotosHandler.ServeHTTP(w, r)
+		case PhotoServiceListAIModelsProcedure:
+			photoServiceListAIModelsHandler.ServeHTTP(w, r)
+		case PhotoServiceSetAIModelProcedure:
+			photoServiceSetAIModelHandler.ServeHTTP(w, r)
 		case PhotoServiceFilterNewPhotosProcedure:
 			photoServiceFilterNewPhotosHandler.ServeHTTP(w, r)
 		case PhotoServiceUploadPhotoProcedure:
@@ -617,6 +696,18 @@ func (UnimplementedPhotoServiceHandler) SetAlbumCover(context.Context, *connect.
 
 func (UnimplementedPhotoServiceHandler) ListPlaces(context.Context, *connect.Request[pb.ListPlacesRequest]) (*connect.Response[pb.ListPlacesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.PhotoService.ListPlaces is not implemented"))
+}
+
+func (UnimplementedPhotoServiceHandler) SearchPhotos(context.Context, *connect.Request[pb.SearchPhotosRequest]) (*connect.Response[pb.SearchPhotosResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.PhotoService.SearchPhotos is not implemented"))
+}
+
+func (UnimplementedPhotoServiceHandler) ListAIModels(context.Context, *connect.Request[pb.ListAIModelsRequest]) (*connect.Response[pb.ListAIModelsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.PhotoService.ListAIModels is not implemented"))
+}
+
+func (UnimplementedPhotoServiceHandler) SetAIModel(context.Context, *connect.Request[pb.SetAIModelRequest]) (*connect.Response[pb.SetAIModelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.PhotoService.SetAIModel is not implemented"))
 }
 
 func (UnimplementedPhotoServiceHandler) FilterNewPhotos(context.Context, *connect.Request[pb.FilterNewPhotosRequest]) (*connect.Response[pb.FilterNewPhotosResponse], error) {

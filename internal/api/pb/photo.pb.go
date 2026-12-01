@@ -643,7 +643,9 @@ type PhotoDetails struct {
 	Title           string                 `protobuf:"bytes,11,opt,name=title,proto3" json:"title,omitempty"`
 	Description     string                 `protobuf:"bytes,12,opt,name=description,proto3" json:"description,omitempty"`
 	// When the photo reached the vault.
-	AddedAtUnix   int64 `protobuf:"varint,13,opt,name=added_at_unix,json=addedAtUnix,proto3" json:"added_at_unix,omitempty"`
+	AddedAtUnix int64 `protobuf:"varint,13,opt,name=added_at_unix,json=addedAtUnix,proto3" json:"added_at_unix,omitempty"`
+	// One for each detection or classification model that is on.
+	ModelResults  []*ModelResults `protobuf:"bytes,14,rep,name=model_results,json=modelResults,proto3" json:"model_results,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -769,6 +771,229 @@ func (x *PhotoDetails) GetAddedAtUnix() int64 {
 	return 0
 }
 
+func (x *PhotoDetails) GetModelResults() []*ModelResults {
+	if x != nil {
+		return x.ModelResults
+	}
+	return nil
+}
+
+type Detection struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Label      string                 `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
+	Confidence float32                `protobuf:"fixed32,2,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	// The box is relative to the photo: 0 is the top/left edge and 1 the
+	// bottom/right edge.
+	MinX          float32 `protobuf:"fixed32,3,opt,name=min_x,json=minX,proto3" json:"min_x,omitempty"`
+	MinY          float32 `protobuf:"fixed32,4,opt,name=min_y,json=minY,proto3" json:"min_y,omitempty"`
+	MaxX          float32 `protobuf:"fixed32,5,opt,name=max_x,json=maxX,proto3" json:"max_x,omitempty"`
+	MaxY          float32 `protobuf:"fixed32,6,opt,name=max_y,json=maxY,proto3" json:"max_y,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Detection) Reset() {
+	*x = Detection{}
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Detection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Detection) ProtoMessage() {}
+
+func (x *Detection) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Detection.ProtoReflect.Descriptor instead.
+func (*Detection) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *Detection) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *Detection) GetConfidence() float32 {
+	if x != nil {
+		return x.Confidence
+	}
+	return 0
+}
+
+func (x *Detection) GetMinX() float32 {
+	if x != nil {
+		return x.MinX
+	}
+	return 0
+}
+
+func (x *Detection) GetMinY() float32 {
+	if x != nil {
+		return x.MinY
+	}
+	return 0
+}
+
+func (x *Detection) GetMaxX() float32 {
+	if x != nil {
+		return x.MaxX
+	}
+	return 0
+}
+
+func (x *Detection) GetMaxY() float32 {
+	if x != nil {
+		return x.MaxY
+	}
+	return 0
+}
+
+type Classification struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Label         string                 `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
+	Confidence    float32                `protobuf:"fixed32,2,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Classification) Reset() {
+	*x = Classification{}
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Classification) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Classification) ProtoMessage() {}
+
+func (x *Classification) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Classification.ProtoReflect.Descriptor instead.
+func (*Classification) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *Classification) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *Classification) GetConfidence() float32 {
+	if x != nil {
+		return x.Confidence
+	}
+	return 0
+}
+
+type ModelResults struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	ModelName string                 `protobuf:"bytes,1,opt,name=model_name,json=modelName,proto3" json:"model_name,omitempty"`
+	// detection or classification.
+	Type string `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
+	// The model has not processed the photo yet.
+	Pending         bool              `protobuf:"varint,3,opt,name=pending,proto3" json:"pending,omitempty"`
+	Detections      []*Detection      `protobuf:"bytes,4,rep,name=detections,proto3" json:"detections,omitempty"`
+	Classifications []*Classification `protobuf:"bytes,5,rep,name=classifications,proto3" json:"classifications,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ModelResults) Reset() {
+	*x = ModelResults{}
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelResults) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelResults) ProtoMessage() {}
+
+func (x *ModelResults) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelResults.ProtoReflect.Descriptor instead.
+func (*ModelResults) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ModelResults) GetModelName() string {
+	if x != nil {
+		return x.ModelName
+	}
+	return ""
+}
+
+func (x *ModelResults) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *ModelResults) GetPending() bool {
+	if x != nil {
+		return x.Pending
+	}
+	return false
+}
+
+func (x *ModelResults) GetDetections() []*Detection {
+	if x != nil {
+		return x.Detections
+	}
+	return nil
+}
+
+func (x *ModelResults) GetClassifications() []*Classification {
+	if x != nil {
+		return x.Classifications
+	}
+	return nil
+}
+
 type GetPhotoDetailsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PhotoId       string                 `protobuf:"bytes,1,opt,name=photo_id,json=photoId,proto3" json:"photo_id,omitempty"`
@@ -778,7 +1003,7 @@ type GetPhotoDetailsRequest struct {
 
 func (x *GetPhotoDetailsRequest) Reset() {
 	*x = GetPhotoDetailsRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[11]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -790,7 +1015,7 @@ func (x *GetPhotoDetailsRequest) String() string {
 func (*GetPhotoDetailsRequest) ProtoMessage() {}
 
 func (x *GetPhotoDetailsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[11]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -803,7 +1028,7 @@ func (x *GetPhotoDetailsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPhotoDetailsRequest.ProtoReflect.Descriptor instead.
 func (*GetPhotoDetailsRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{11}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetPhotoDetailsRequest) GetPhotoId() string {
@@ -822,7 +1047,7 @@ type GetPhotoDetailsResponse struct {
 
 func (x *GetPhotoDetailsResponse) Reset() {
 	*x = GetPhotoDetailsResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[12]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -834,7 +1059,7 @@ func (x *GetPhotoDetailsResponse) String() string {
 func (*GetPhotoDetailsResponse) ProtoMessage() {}
 
 func (x *GetPhotoDetailsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[12]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -847,7 +1072,7 @@ func (x *GetPhotoDetailsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPhotoDetailsResponse.ProtoReflect.Descriptor instead.
 func (*GetPhotoDetailsResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{12}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetPhotoDetailsResponse) GetPhoto() *PhotoDetails {
@@ -866,7 +1091,7 @@ type ToggleFavoriteRequest struct {
 
 func (x *ToggleFavoriteRequest) Reset() {
 	*x = ToggleFavoriteRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[13]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -878,7 +1103,7 @@ func (x *ToggleFavoriteRequest) String() string {
 func (*ToggleFavoriteRequest) ProtoMessage() {}
 
 func (x *ToggleFavoriteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[13]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -891,7 +1116,7 @@ func (x *ToggleFavoriteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleFavoriteRequest.ProtoReflect.Descriptor instead.
 func (*ToggleFavoriteRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{13}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ToggleFavoriteRequest) GetPhotoId() string {
@@ -910,7 +1135,7 @@ type ToggleFavoriteResponse struct {
 
 func (x *ToggleFavoriteResponse) Reset() {
 	*x = ToggleFavoriteResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[14]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -922,7 +1147,7 @@ func (x *ToggleFavoriteResponse) String() string {
 func (*ToggleFavoriteResponse) ProtoMessage() {}
 
 func (x *ToggleFavoriteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[14]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -935,7 +1160,7 @@ func (x *ToggleFavoriteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleFavoriteResponse.ProtoReflect.Descriptor instead.
 func (*ToggleFavoriteResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{14}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ToggleFavoriteResponse) GetIsFavorite() bool {
@@ -954,7 +1179,7 @@ type DeletePhotoRequest struct {
 
 func (x *DeletePhotoRequest) Reset() {
 	*x = DeletePhotoRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[15]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -966,7 +1191,7 @@ func (x *DeletePhotoRequest) String() string {
 func (*DeletePhotoRequest) ProtoMessage() {}
 
 func (x *DeletePhotoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[15]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -979,7 +1204,7 @@ func (x *DeletePhotoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePhotoRequest.ProtoReflect.Descriptor instead.
 func (*DeletePhotoRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{15}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *DeletePhotoRequest) GetPhotoId() string {
@@ -998,7 +1223,7 @@ type DeletePhotoResponse struct {
 
 func (x *DeletePhotoResponse) Reset() {
 	*x = DeletePhotoResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[16]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1010,7 +1235,7 @@ func (x *DeletePhotoResponse) String() string {
 func (*DeletePhotoResponse) ProtoMessage() {}
 
 func (x *DeletePhotoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[16]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1023,7 +1248,7 @@ func (x *DeletePhotoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePhotoResponse.ProtoReflect.Descriptor instead.
 func (*DeletePhotoResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{16}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *DeletePhotoResponse) GetSuccess() bool {
@@ -1043,7 +1268,7 @@ type AddPhotoToAlbumRequest struct {
 
 func (x *AddPhotoToAlbumRequest) Reset() {
 	*x = AddPhotoToAlbumRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[17]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1055,7 +1280,7 @@ func (x *AddPhotoToAlbumRequest) String() string {
 func (*AddPhotoToAlbumRequest) ProtoMessage() {}
 
 func (x *AddPhotoToAlbumRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[17]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1068,7 +1293,7 @@ func (x *AddPhotoToAlbumRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddPhotoToAlbumRequest.ProtoReflect.Descriptor instead.
 func (*AddPhotoToAlbumRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{17}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *AddPhotoToAlbumRequest) GetPhotoId() string {
@@ -1094,7 +1319,7 @@ type AddPhotoToAlbumResponse struct {
 
 func (x *AddPhotoToAlbumResponse) Reset() {
 	*x = AddPhotoToAlbumResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[18]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1106,7 +1331,7 @@ func (x *AddPhotoToAlbumResponse) String() string {
 func (*AddPhotoToAlbumResponse) ProtoMessage() {}
 
 func (x *AddPhotoToAlbumResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[18]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1119,7 +1344,7 @@ func (x *AddPhotoToAlbumResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddPhotoToAlbumResponse.ProtoReflect.Descriptor instead.
 func (*AddPhotoToAlbumResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{18}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *AddPhotoToAlbumResponse) GetSuccess() bool {
@@ -1141,7 +1366,7 @@ type PersonSummary struct {
 
 func (x *PersonSummary) Reset() {
 	*x = PersonSummary{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[19]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1153,7 +1378,7 @@ func (x *PersonSummary) String() string {
 func (*PersonSummary) ProtoMessage() {}
 
 func (x *PersonSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[19]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1166,7 +1391,7 @@ func (x *PersonSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PersonSummary.ProtoReflect.Descriptor instead.
 func (*PersonSummary) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{19}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *PersonSummary) GetId() string {
@@ -1205,7 +1430,7 @@ type ListPeopleRequest struct {
 
 func (x *ListPeopleRequest) Reset() {
 	*x = ListPeopleRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[20]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1217,7 +1442,7 @@ func (x *ListPeopleRequest) String() string {
 func (*ListPeopleRequest) ProtoMessage() {}
 
 func (x *ListPeopleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[20]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1230,7 +1455,7 @@ func (x *ListPeopleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPeopleRequest.ProtoReflect.Descriptor instead.
 func (*ListPeopleRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{20}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{23}
 }
 
 type ListPeopleResponse struct {
@@ -1242,7 +1467,7 @@ type ListPeopleResponse struct {
 
 func (x *ListPeopleResponse) Reset() {
 	*x = ListPeopleResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[21]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1254,7 +1479,7 @@ func (x *ListPeopleResponse) String() string {
 func (*ListPeopleResponse) ProtoMessage() {}
 
 func (x *ListPeopleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[21]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1267,7 +1492,7 @@ func (x *ListPeopleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPeopleResponse.ProtoReflect.Descriptor instead.
 func (*ListPeopleResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{21}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListPeopleResponse) GetPeople() []*PersonSummary {
@@ -1287,7 +1512,7 @@ type LabelPersonRequest struct {
 
 func (x *LabelPersonRequest) Reset() {
 	*x = LabelPersonRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[22]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1299,7 +1524,7 @@ func (x *LabelPersonRequest) String() string {
 func (*LabelPersonRequest) ProtoMessage() {}
 
 func (x *LabelPersonRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[22]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1312,7 +1537,7 @@ func (x *LabelPersonRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LabelPersonRequest.ProtoReflect.Descriptor instead.
 func (*LabelPersonRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{22}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *LabelPersonRequest) GetPersonId() string {
@@ -1338,7 +1563,7 @@ type LabelPersonResponse struct {
 
 func (x *LabelPersonResponse) Reset() {
 	*x = LabelPersonResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[23]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1350,7 +1575,7 @@ func (x *LabelPersonResponse) String() string {
 func (*LabelPersonResponse) ProtoMessage() {}
 
 func (x *LabelPersonResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[23]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1363,7 +1588,7 @@ func (x *LabelPersonResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LabelPersonResponse.ProtoReflect.Descriptor instead.
 func (*LabelPersonResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{23}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *LabelPersonResponse) GetPerson() *PersonSummary {
@@ -1383,7 +1608,7 @@ type SetPersonCoverRequest struct {
 
 func (x *SetPersonCoverRequest) Reset() {
 	*x = SetPersonCoverRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[24]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1395,7 +1620,7 @@ func (x *SetPersonCoverRequest) String() string {
 func (*SetPersonCoverRequest) ProtoMessage() {}
 
 func (x *SetPersonCoverRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[24]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1408,7 +1633,7 @@ func (x *SetPersonCoverRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPersonCoverRequest.ProtoReflect.Descriptor instead.
 func (*SetPersonCoverRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{24}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SetPersonCoverRequest) GetPersonId() string {
@@ -1434,7 +1659,7 @@ type SetPersonCoverResponse struct {
 
 func (x *SetPersonCoverResponse) Reset() {
 	*x = SetPersonCoverResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[25]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1446,7 +1671,7 @@ func (x *SetPersonCoverResponse) String() string {
 func (*SetPersonCoverResponse) ProtoMessage() {}
 
 func (x *SetPersonCoverResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[25]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1459,7 +1684,7 @@ func (x *SetPersonCoverResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPersonCoverResponse.ProtoReflect.Descriptor instead.
 func (*SetPersonCoverResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{25}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SetPersonCoverResponse) GetPerson() *PersonSummary {
@@ -1479,7 +1704,7 @@ type SetAlbumCoverRequest struct {
 
 func (x *SetAlbumCoverRequest) Reset() {
 	*x = SetAlbumCoverRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[26]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1491,7 +1716,7 @@ func (x *SetAlbumCoverRequest) String() string {
 func (*SetAlbumCoverRequest) ProtoMessage() {}
 
 func (x *SetAlbumCoverRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[26]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1504,7 +1729,7 @@ func (x *SetAlbumCoverRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAlbumCoverRequest.ProtoReflect.Descriptor instead.
 func (*SetAlbumCoverRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{26}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *SetAlbumCoverRequest) GetAlbumId() string {
@@ -1530,7 +1755,7 @@ type SetAlbumCoverResponse struct {
 
 func (x *SetAlbumCoverResponse) Reset() {
 	*x = SetAlbumCoverResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[27]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1542,7 +1767,7 @@ func (x *SetAlbumCoverResponse) String() string {
 func (*SetAlbumCoverResponse) ProtoMessage() {}
 
 func (x *SetAlbumCoverResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[27]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1555,7 +1780,7 @@ func (x *SetAlbumCoverResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAlbumCoverResponse.ProtoReflect.Descriptor instead.
 func (*SetAlbumCoverResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{27}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SetAlbumCoverResponse) GetAlbum() *AlbumSummary {
@@ -1579,7 +1804,7 @@ type AlbumSummary struct {
 
 func (x *AlbumSummary) Reset() {
 	*x = AlbumSummary{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[28]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1591,7 +1816,7 @@ func (x *AlbumSummary) String() string {
 func (*AlbumSummary) ProtoMessage() {}
 
 func (x *AlbumSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[28]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1604,7 +1829,7 @@ func (x *AlbumSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AlbumSummary.ProtoReflect.Descriptor instead.
 func (*AlbumSummary) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{28}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *AlbumSummary) GetId() string {
@@ -1663,7 +1888,7 @@ type PlaceSummary struct {
 
 func (x *PlaceSummary) Reset() {
 	*x = PlaceSummary{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[29]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1675,7 +1900,7 @@ func (x *PlaceSummary) String() string {
 func (*PlaceSummary) ProtoMessage() {}
 
 func (x *PlaceSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[29]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1688,7 +1913,7 @@ func (x *PlaceSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaceSummary.ProtoReflect.Descriptor instead.
 func (*PlaceSummary) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{29}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *PlaceSummary) GetId() string {
@@ -1742,7 +1967,7 @@ type GetPersonDetailsRequest struct {
 
 func (x *GetPersonDetailsRequest) Reset() {
 	*x = GetPersonDetailsRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[30]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1754,7 +1979,7 @@ func (x *GetPersonDetailsRequest) String() string {
 func (*GetPersonDetailsRequest) ProtoMessage() {}
 
 func (x *GetPersonDetailsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[30]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1767,7 +1992,7 @@ func (x *GetPersonDetailsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPersonDetailsRequest.ProtoReflect.Descriptor instead.
 func (*GetPersonDetailsRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{30}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *GetPersonDetailsRequest) GetPersonId() string {
@@ -1789,7 +2014,7 @@ type GetPersonDetailsResponse struct {
 
 func (x *GetPersonDetailsResponse) Reset() {
 	*x = GetPersonDetailsResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[31]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1801,7 +2026,7 @@ func (x *GetPersonDetailsResponse) String() string {
 func (*GetPersonDetailsResponse) ProtoMessage() {}
 
 func (x *GetPersonDetailsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[31]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1814,7 +2039,7 @@ func (x *GetPersonDetailsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPersonDetailsResponse.ProtoReflect.Descriptor instead.
 func (*GetPersonDetailsResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{31}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetPersonDetailsResponse) GetPerson() *PersonSummary {
@@ -1853,7 +2078,7 @@ type ListAlbumsRequest struct {
 
 func (x *ListAlbumsRequest) Reset() {
 	*x = ListAlbumsRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[32]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1865,7 +2090,7 @@ func (x *ListAlbumsRequest) String() string {
 func (*ListAlbumsRequest) ProtoMessage() {}
 
 func (x *ListAlbumsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[32]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1878,7 +2103,7 @@ func (x *ListAlbumsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAlbumsRequest.ProtoReflect.Descriptor instead.
 func (*ListAlbumsRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{32}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{35}
 }
 
 type ListAlbumsResponse struct {
@@ -1890,7 +2115,7 @@ type ListAlbumsResponse struct {
 
 func (x *ListAlbumsResponse) Reset() {
 	*x = ListAlbumsResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[33]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1902,7 +2127,7 @@ func (x *ListAlbumsResponse) String() string {
 func (*ListAlbumsResponse) ProtoMessage() {}
 
 func (x *ListAlbumsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[33]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1915,7 +2140,7 @@ func (x *ListAlbumsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAlbumsResponse.ProtoReflect.Descriptor instead.
 func (*ListAlbumsResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{33}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListAlbumsResponse) GetAlbums() []*AlbumSummary {
@@ -1934,7 +2159,7 @@ type CreateAlbumRequest struct {
 
 func (x *CreateAlbumRequest) Reset() {
 	*x = CreateAlbumRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[34]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1946,7 +2171,7 @@ func (x *CreateAlbumRequest) String() string {
 func (*CreateAlbumRequest) ProtoMessage() {}
 
 func (x *CreateAlbumRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[34]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1959,7 +2184,7 @@ func (x *CreateAlbumRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAlbumRequest.ProtoReflect.Descriptor instead.
 func (*CreateAlbumRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{34}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *CreateAlbumRequest) GetName() string {
@@ -1978,7 +2203,7 @@ type CreateAlbumResponse struct {
 
 func (x *CreateAlbumResponse) Reset() {
 	*x = CreateAlbumResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[35]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1990,7 +2215,7 @@ func (x *CreateAlbumResponse) String() string {
 func (*CreateAlbumResponse) ProtoMessage() {}
 
 func (x *CreateAlbumResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[35]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2003,12 +2228,428 @@ func (x *CreateAlbumResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAlbumResponse.ProtoReflect.Descriptor instead.
 func (*CreateAlbumResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{35}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *CreateAlbumResponse) GetAlbum() *AlbumSummary {
 	if x != nil {
 		return x.Album
+	}
+	return nil
+}
+
+type SearchPhotosRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Query string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	// Only photos where every one of these people appears.
+	PersonIds []string `protobuf:"bytes,2,rep,name=person_ids,json=personIds,proto3" json:"person_ids,omitempty"`
+	// Max results; 0 means the server default. The server caps it.
+	Limit         int32 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchPhotosRequest) Reset() {
+	*x = SearchPhotosRequest{}
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchPhotosRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchPhotosRequest) ProtoMessage() {}
+
+func (x *SearchPhotosRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchPhotosRequest.ProtoReflect.Descriptor instead.
+func (*SearchPhotosRequest) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *SearchPhotosRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *SearchPhotosRequest) GetPersonIds() []string {
+	if x != nil {
+		return x.PersonIds
+	}
+	return nil
+}
+
+func (x *SearchPhotosRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type SearchHit struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Photo         *PhotoSummary          `protobuf:"bytes,1,opt,name=photo,proto3" json:"photo,omitempty"`
+	Score         float32                `protobuf:"fixed32,2,opt,name=score,proto3" json:"score,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchHit) Reset() {
+	*x = SearchHit{}
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchHit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchHit) ProtoMessage() {}
+
+func (x *SearchHit) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchHit.ProtoReflect.Descriptor instead.
+func (*SearchHit) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *SearchHit) GetPhoto() *PhotoSummary {
+	if x != nil {
+		return x.Photo
+	}
+	return nil
+}
+
+func (x *SearchHit) GetScore() float32 {
+	if x != nil {
+		return x.Score
+	}
+	return 0
+}
+
+type SearchPhotosResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Best match first.
+	Hits          []*SearchHit `protobuf:"bytes,1,rep,name=hits,proto3" json:"hits,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchPhotosResponse) Reset() {
+	*x = SearchPhotosResponse{}
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchPhotosResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchPhotosResponse) ProtoMessage() {}
+
+func (x *SearchPhotosResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchPhotosResponse.ProtoReflect.Descriptor instead.
+func (*SearchPhotosResponse) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *SearchPhotosResponse) GetHits() []*SearchHit {
+	if x != nil {
+		return x.Hits
+	}
+	return nil
+}
+
+type AIModelSummary struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// face_detection, face_embedding, search, detection or classification.
+	Type string `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	// Selected (faces and search, one for each type) or turned on (the rest).
+	Active        bool `protobuf:"varint,4,opt,name=active,proto3" json:"active,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AIModelSummary) Reset() {
+	*x = AIModelSummary{}
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AIModelSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AIModelSummary) ProtoMessage() {}
+
+func (x *AIModelSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AIModelSummary.ProtoReflect.Descriptor instead.
+func (*AIModelSummary) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *AIModelSummary) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AIModelSummary) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AIModelSummary) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *AIModelSummary) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+type ListAIModelsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAIModelsRequest) Reset() {
+	*x = ListAIModelsRequest{}
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAIModelsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAIModelsRequest) ProtoMessage() {}
+
+func (x *ListAIModelsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAIModelsRequest.ProtoReflect.Descriptor instead.
+func (*ListAIModelsRequest) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{43}
+}
+
+type ListAIModelsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Models        []*AIModelSummary      `protobuf:"bytes,1,rep,name=models,proto3" json:"models,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAIModelsResponse) Reset() {
+	*x = ListAIModelsResponse{}
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAIModelsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAIModelsResponse) ProtoMessage() {}
+
+func (x *ListAIModelsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAIModelsResponse.ProtoReflect.Descriptor instead.
+func (*ListAIModelsResponse) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *ListAIModelsResponse) GetModels() []*AIModelSummary {
+	if x != nil {
+		return x.Models
+	}
+	return nil
+}
+
+type SetAIModelRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Type  string                 `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
+	// For search the model is selected, and an empty id selects the bundled one.
+	// Face models can only be replaced in the server.
+	ModelId string `protobuf:"bytes,2,opt,name=model_id,json=modelId,proto3" json:"model_id,omitempty"`
+	// Only for detection and classification: turns the model on or off.
+	Active        bool `protobuf:"varint,3,opt,name=active,proto3" json:"active,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetAIModelRequest) Reset() {
+	*x = SetAIModelRequest{}
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetAIModelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetAIModelRequest) ProtoMessage() {}
+
+func (x *SetAIModelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetAIModelRequest.ProtoReflect.Descriptor instead.
+func (*SetAIModelRequest) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *SetAIModelRequest) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *SetAIModelRequest) GetModelId() string {
+	if x != nil {
+		return x.ModelId
+	}
+	return ""
+}
+
+func (x *SetAIModelRequest) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+type SetAIModelResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Models        []*AIModelSummary      `protobuf:"bytes,1,rep,name=models,proto3" json:"models,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetAIModelResponse) Reset() {
+	*x = SetAIModelResponse{}
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetAIModelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetAIModelResponse) ProtoMessage() {}
+
+func (x *SetAIModelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetAIModelResponse.ProtoReflect.Descriptor instead.
+func (*SetAIModelResponse) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *SetAIModelResponse) GetModels() []*AIModelSummary {
+	if x != nil {
+		return x.Models
 	}
 	return nil
 }
@@ -2021,7 +2662,7 @@ type ListPlacesRequest struct {
 
 func (x *ListPlacesRequest) Reset() {
 	*x = ListPlacesRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[36]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2033,7 +2674,7 @@ func (x *ListPlacesRequest) String() string {
 func (*ListPlacesRequest) ProtoMessage() {}
 
 func (x *ListPlacesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[36]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2046,7 +2687,7 @@ func (x *ListPlacesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPlacesRequest.ProtoReflect.Descriptor instead.
 func (*ListPlacesRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{36}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{47}
 }
 
 type ListPlacesResponse struct {
@@ -2058,7 +2699,7 @@ type ListPlacesResponse struct {
 
 func (x *ListPlacesResponse) Reset() {
 	*x = ListPlacesResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[37]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2070,7 +2711,7 @@ func (x *ListPlacesResponse) String() string {
 func (*ListPlacesResponse) ProtoMessage() {}
 
 func (x *ListPlacesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[37]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2083,7 +2724,7 @@ func (x *ListPlacesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPlacesResponse.ProtoReflect.Descriptor instead.
 func (*ListPlacesResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{37}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ListPlacesResponse) GetPlaces() []*PlaceSummary {
@@ -2103,7 +2744,7 @@ type FilterNewPhotosRequest struct {
 
 func (x *FilterNewPhotosRequest) Reset() {
 	*x = FilterNewPhotosRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[38]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2115,7 +2756,7 @@ func (x *FilterNewPhotosRequest) String() string {
 func (*FilterNewPhotosRequest) ProtoMessage() {}
 
 func (x *FilterNewPhotosRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[38]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2128,7 +2769,7 @@ func (x *FilterNewPhotosRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilterNewPhotosRequest.ProtoReflect.Descriptor instead.
 func (*FilterNewPhotosRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{38}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *FilterNewPhotosRequest) GetHashes() []string {
@@ -2148,7 +2789,7 @@ type FilterNewPhotosResponse struct {
 
 func (x *FilterNewPhotosResponse) Reset() {
 	*x = FilterNewPhotosResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[39]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2160,7 +2801,7 @@ func (x *FilterNewPhotosResponse) String() string {
 func (*FilterNewPhotosResponse) ProtoMessage() {}
 
 func (x *FilterNewPhotosResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[39]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2173,7 +2814,7 @@ func (x *FilterNewPhotosResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilterNewPhotosResponse.ProtoReflect.Descriptor instead.
 func (*FilterNewPhotosResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{39}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *FilterNewPhotosResponse) GetMissing() []string {
@@ -2195,7 +2836,7 @@ type UploadPhotoRequest struct {
 
 func (x *UploadPhotoRequest) Reset() {
 	*x = UploadPhotoRequest{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[40]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2207,7 +2848,7 @@ func (x *UploadPhotoRequest) String() string {
 func (*UploadPhotoRequest) ProtoMessage() {}
 
 func (x *UploadPhotoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[40]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2220,7 +2861,7 @@ func (x *UploadPhotoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadPhotoRequest.ProtoReflect.Descriptor instead.
 func (*UploadPhotoRequest) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{40}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *UploadPhotoRequest) GetData() []byte {
@@ -2254,7 +2895,7 @@ type UploadPhotoResponse struct {
 
 func (x *UploadPhotoResponse) Reset() {
 	*x = UploadPhotoResponse{}
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[41]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2266,7 +2907,7 @@ func (x *UploadPhotoResponse) String() string {
 func (*UploadPhotoResponse) ProtoMessage() {}
 
 func (x *UploadPhotoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[41]
+	mi := &file_internal_api_proto_v1_photo_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2279,7 +2920,7 @@ func (x *UploadPhotoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadPhotoResponse.ProtoReflect.Descriptor instead.
 func (*UploadPhotoResponse) Descriptor() ([]byte, []int) {
-	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{41}
+	return file_internal_api_proto_v1_photo_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *UploadPhotoResponse) GetPhotoId() string {
@@ -2343,7 +2984,7 @@ const file_internal_api_proto_v1_photo_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
 	"confidence\x18\x03 \x01(\x02R\n" +
-	"confidence\"\xb6\x03\n" +
+	"confidence\"\xf4\x03\n" +
 	"\fPhotoDetails\x121\n" +
 	"\asummary\x18\x01 \x01(\v2\x17.umbela.v1.PhotoSummaryR\asummary\x12\x1a\n" +
 	"\buploader\x18\x02 \x01(\tR\buploader\x12\x1d\n" +
@@ -2359,7 +3000,31 @@ const file_internal_api_proto_v1_photo_proto_rawDesc = "" +
 	" \x03(\v2\x16.umbela.v1.FaceInPhotoR\x05faces\x12\x14\n" +
 	"\x05title\x18\v \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\f \x01(\tR\vdescription\x12\"\n" +
-	"\radded_at_unix\x18\r \x01(\x03R\vaddedAtUnix\"3\n" +
+	"\radded_at_unix\x18\r \x01(\x03R\vaddedAtUnix\x12<\n" +
+	"\rmodel_results\x18\x0e \x03(\v2\x17.umbela.v1.ModelResultsR\fmodelResults\"\x95\x01\n" +
+	"\tDetection\x12\x14\n" +
+	"\x05label\x18\x01 \x01(\tR\x05label\x12\x1e\n" +
+	"\n" +
+	"confidence\x18\x02 \x01(\x02R\n" +
+	"confidence\x12\x13\n" +
+	"\x05min_x\x18\x03 \x01(\x02R\x04minX\x12\x13\n" +
+	"\x05min_y\x18\x04 \x01(\x02R\x04minY\x12\x13\n" +
+	"\x05max_x\x18\x05 \x01(\x02R\x04maxX\x12\x13\n" +
+	"\x05max_y\x18\x06 \x01(\x02R\x04maxY\"F\n" +
+	"\x0eClassification\x12\x14\n" +
+	"\x05label\x18\x01 \x01(\tR\x05label\x12\x1e\n" +
+	"\n" +
+	"confidence\x18\x02 \x01(\x02R\n" +
+	"confidence\"\xd6\x01\n" +
+	"\fModelResults\x12\x1d\n" +
+	"\n" +
+	"model_name\x18\x01 \x01(\tR\tmodelName\x12\x12\n" +
+	"\x04type\x18\x02 \x01(\tR\x04type\x12\x18\n" +
+	"\apending\x18\x03 \x01(\bR\apending\x124\n" +
+	"\n" +
+	"detections\x18\x04 \x03(\v2\x14.umbela.v1.DetectionR\n" +
+	"detections\x12C\n" +
+	"\x0fclassifications\x18\x05 \x03(\v2\x19.umbela.v1.ClassificationR\x0fclassifications\"3\n" +
 	"\x16GetPhotoDetailsRequest\x12\x19\n" +
 	"\bphoto_id\x18\x01 \x01(\tR\aphotoId\"H\n" +
 	"\x17GetPhotoDetailsResponse\x12-\n" +
@@ -2431,7 +3096,31 @@ const file_internal_api_proto_v1_photo_proto_rawDesc = "" +
 	"\x12CreateAlbumRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"D\n" +
 	"\x13CreateAlbumResponse\x12-\n" +
-	"\x05album\x18\x01 \x01(\v2\x17.umbela.v1.AlbumSummaryR\x05album\"\x13\n" +
+	"\x05album\x18\x01 \x01(\v2\x17.umbela.v1.AlbumSummaryR\x05album\"`\n" +
+	"\x13SearchPhotosRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12\x1d\n" +
+	"\n" +
+	"person_ids\x18\x02 \x03(\tR\tpersonIds\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\"P\n" +
+	"\tSearchHit\x12-\n" +
+	"\x05photo\x18\x01 \x01(\v2\x17.umbela.v1.PhotoSummaryR\x05photo\x12\x14\n" +
+	"\x05score\x18\x02 \x01(\x02R\x05score\"@\n" +
+	"\x14SearchPhotosResponse\x12(\n" +
+	"\x04hits\x18\x01 \x03(\v2\x14.umbela.v1.SearchHitR\x04hits\"`\n" +
+	"\x0eAIModelSummary\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\x12\x16\n" +
+	"\x06active\x18\x04 \x01(\bR\x06active\"\x15\n" +
+	"\x13ListAIModelsRequest\"I\n" +
+	"\x14ListAIModelsResponse\x121\n" +
+	"\x06models\x18\x01 \x03(\v2\x19.umbela.v1.AIModelSummaryR\x06models\"Z\n" +
+	"\x11SetAIModelRequest\x12\x12\n" +
+	"\x04type\x18\x01 \x01(\tR\x04type\x12\x19\n" +
+	"\bmodel_id\x18\x02 \x01(\tR\amodelId\x12\x16\n" +
+	"\x06active\x18\x03 \x01(\bR\x06active\"G\n" +
+	"\x12SetAIModelResponse\x121\n" +
+	"\x06models\x18\x01 \x03(\v2\x19.umbela.v1.AIModelSummaryR\x06models\"\x13\n" +
 	"\x11ListPlacesRequest\"E\n" +
 	"\x12ListPlacesResponse\x12/\n" +
 	"\x06places\x18\x01 \x03(\v2\x17.umbela.v1.PlaceSummaryR\x06places\"0\n" +
@@ -2445,7 +3134,7 @@ const file_internal_api_proto_v1_photo_proto_rawDesc = "" +
 	"\x10captured_at_unix\x18\x03 \x01(\x03R\x0ecapturedAtUnix\"N\n" +
 	"\x13UploadPhotoResponse\x12\x19\n" +
 	"\bphoto_id\x18\x01 \x01(\tR\aphotoId\x12\x1c\n" +
-	"\tduplicate\x18\x02 \x01(\bR\tduplicate2\xd3\v\n" +
+	"\tduplicate\x18\x02 \x01(\bR\tduplicate2\xc0\r\n" +
 	"\fPhotoService\x12L\n" +
 	"\vGetTimeline\x12\x1d.umbela.v1.GetTimelineRequest\x1a\x1e.umbela.v1.GetTimelineResponse\x12a\n" +
 	"\x12GetTimelineBuckets\x12$.umbela.v1.GetTimelineBucketsRequest\x1a%.umbela.v1.GetTimelineBucketsResponse\x12E\n" +
@@ -2465,7 +3154,11 @@ const file_internal_api_proto_v1_photo_proto_rawDesc = "" +
 	"\vCreateAlbum\x12\x1d.umbela.v1.CreateAlbumRequest\x1a\x1e.umbela.v1.CreateAlbumResponse\x12R\n" +
 	"\rSetAlbumCover\x12\x1f.umbela.v1.SetAlbumCoverRequest\x1a .umbela.v1.SetAlbumCoverResponse\x12I\n" +
 	"\n" +
-	"ListPlaces\x12\x1c.umbela.v1.ListPlacesRequest\x1a\x1d.umbela.v1.ListPlacesResponse\x12X\n" +
+	"ListPlaces\x12\x1c.umbela.v1.ListPlacesRequest\x1a\x1d.umbela.v1.ListPlacesResponse\x12O\n" +
+	"\fSearchPhotos\x12\x1e.umbela.v1.SearchPhotosRequest\x1a\x1f.umbela.v1.SearchPhotosResponse\x12O\n" +
+	"\fListAIModels\x12\x1e.umbela.v1.ListAIModelsRequest\x1a\x1f.umbela.v1.ListAIModelsResponse\x12I\n" +
+	"\n" +
+	"SetAIModel\x12\x1c.umbela.v1.SetAIModelRequest\x1a\x1d.umbela.v1.SetAIModelResponse\x12X\n" +
 	"\x0fFilterNewPhotos\x12!.umbela.v1.FilterNewPhotosRequest\x1a\".umbela.v1.FilterNewPhotosResponse\x12L\n" +
 	"\vUploadPhoto\x12\x1d.umbela.v1.UploadPhotoRequest\x1a\x1e.umbela.v1.UploadPhotoResponseB\x1fZ\x1dumbela-server/internal/api/pbb\x06proto3"
 
@@ -2481,7 +3174,7 @@ func file_internal_api_proto_v1_photo_proto_rawDescGZIP() []byte {
 	return file_internal_api_proto_v1_photo_proto_rawDescData
 }
 
-var file_internal_api_proto_v1_photo_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
+var file_internal_api_proto_v1_photo_proto_msgTypes = make([]protoimpl.MessageInfo, 53)
 var file_internal_api_proto_v1_photo_proto_goTypes = []any{
 	(*Chunk)(nil),                      // 0: umbela.v1.Chunk
 	(*PhotoSummary)(nil),               // 1: umbela.v1.PhotoSummary
@@ -2494,96 +3187,120 @@ var file_internal_api_proto_v1_photo_proto_goTypes = []any{
 	(*GetFullImageRequest)(nil),        // 8: umbela.v1.GetFullImageRequest
 	(*FaceInPhoto)(nil),                // 9: umbela.v1.FaceInPhoto
 	(*PhotoDetails)(nil),               // 10: umbela.v1.PhotoDetails
-	(*GetPhotoDetailsRequest)(nil),     // 11: umbela.v1.GetPhotoDetailsRequest
-	(*GetPhotoDetailsResponse)(nil),    // 12: umbela.v1.GetPhotoDetailsResponse
-	(*ToggleFavoriteRequest)(nil),      // 13: umbela.v1.ToggleFavoriteRequest
-	(*ToggleFavoriteResponse)(nil),     // 14: umbela.v1.ToggleFavoriteResponse
-	(*DeletePhotoRequest)(nil),         // 15: umbela.v1.DeletePhotoRequest
-	(*DeletePhotoResponse)(nil),        // 16: umbela.v1.DeletePhotoResponse
-	(*AddPhotoToAlbumRequest)(nil),     // 17: umbela.v1.AddPhotoToAlbumRequest
-	(*AddPhotoToAlbumResponse)(nil),    // 18: umbela.v1.AddPhotoToAlbumResponse
-	(*PersonSummary)(nil),              // 19: umbela.v1.PersonSummary
-	(*ListPeopleRequest)(nil),          // 20: umbela.v1.ListPeopleRequest
-	(*ListPeopleResponse)(nil),         // 21: umbela.v1.ListPeopleResponse
-	(*LabelPersonRequest)(nil),         // 22: umbela.v1.LabelPersonRequest
-	(*LabelPersonResponse)(nil),        // 23: umbela.v1.LabelPersonResponse
-	(*SetPersonCoverRequest)(nil),      // 24: umbela.v1.SetPersonCoverRequest
-	(*SetPersonCoverResponse)(nil),     // 25: umbela.v1.SetPersonCoverResponse
-	(*SetAlbumCoverRequest)(nil),       // 26: umbela.v1.SetAlbumCoverRequest
-	(*SetAlbumCoverResponse)(nil),      // 27: umbela.v1.SetAlbumCoverResponse
-	(*AlbumSummary)(nil),               // 28: umbela.v1.AlbumSummary
-	(*PlaceSummary)(nil),               // 29: umbela.v1.PlaceSummary
-	(*GetPersonDetailsRequest)(nil),    // 30: umbela.v1.GetPersonDetailsRequest
-	(*GetPersonDetailsResponse)(nil),   // 31: umbela.v1.GetPersonDetailsResponse
-	(*ListAlbumsRequest)(nil),          // 32: umbela.v1.ListAlbumsRequest
-	(*ListAlbumsResponse)(nil),         // 33: umbela.v1.ListAlbumsResponse
-	(*CreateAlbumRequest)(nil),         // 34: umbela.v1.CreateAlbumRequest
-	(*CreateAlbumResponse)(nil),        // 35: umbela.v1.CreateAlbumResponse
-	(*ListPlacesRequest)(nil),          // 36: umbela.v1.ListPlacesRequest
-	(*ListPlacesResponse)(nil),         // 37: umbela.v1.ListPlacesResponse
-	(*FilterNewPhotosRequest)(nil),     // 38: umbela.v1.FilterNewPhotosRequest
-	(*FilterNewPhotosResponse)(nil),    // 39: umbela.v1.FilterNewPhotosResponse
-	(*UploadPhotoRequest)(nil),         // 40: umbela.v1.UploadPhotoRequest
-	(*UploadPhotoResponse)(nil),        // 41: umbela.v1.UploadPhotoResponse
+	(*Detection)(nil),                  // 11: umbela.v1.Detection
+	(*Classification)(nil),             // 12: umbela.v1.Classification
+	(*ModelResults)(nil),               // 13: umbela.v1.ModelResults
+	(*GetPhotoDetailsRequest)(nil),     // 14: umbela.v1.GetPhotoDetailsRequest
+	(*GetPhotoDetailsResponse)(nil),    // 15: umbela.v1.GetPhotoDetailsResponse
+	(*ToggleFavoriteRequest)(nil),      // 16: umbela.v1.ToggleFavoriteRequest
+	(*ToggleFavoriteResponse)(nil),     // 17: umbela.v1.ToggleFavoriteResponse
+	(*DeletePhotoRequest)(nil),         // 18: umbela.v1.DeletePhotoRequest
+	(*DeletePhotoResponse)(nil),        // 19: umbela.v1.DeletePhotoResponse
+	(*AddPhotoToAlbumRequest)(nil),     // 20: umbela.v1.AddPhotoToAlbumRequest
+	(*AddPhotoToAlbumResponse)(nil),    // 21: umbela.v1.AddPhotoToAlbumResponse
+	(*PersonSummary)(nil),              // 22: umbela.v1.PersonSummary
+	(*ListPeopleRequest)(nil),          // 23: umbela.v1.ListPeopleRequest
+	(*ListPeopleResponse)(nil),         // 24: umbela.v1.ListPeopleResponse
+	(*LabelPersonRequest)(nil),         // 25: umbela.v1.LabelPersonRequest
+	(*LabelPersonResponse)(nil),        // 26: umbela.v1.LabelPersonResponse
+	(*SetPersonCoverRequest)(nil),      // 27: umbela.v1.SetPersonCoverRequest
+	(*SetPersonCoverResponse)(nil),     // 28: umbela.v1.SetPersonCoverResponse
+	(*SetAlbumCoverRequest)(nil),       // 29: umbela.v1.SetAlbumCoverRequest
+	(*SetAlbumCoverResponse)(nil),      // 30: umbela.v1.SetAlbumCoverResponse
+	(*AlbumSummary)(nil),               // 31: umbela.v1.AlbumSummary
+	(*PlaceSummary)(nil),               // 32: umbela.v1.PlaceSummary
+	(*GetPersonDetailsRequest)(nil),    // 33: umbela.v1.GetPersonDetailsRequest
+	(*GetPersonDetailsResponse)(nil),   // 34: umbela.v1.GetPersonDetailsResponse
+	(*ListAlbumsRequest)(nil),          // 35: umbela.v1.ListAlbumsRequest
+	(*ListAlbumsResponse)(nil),         // 36: umbela.v1.ListAlbumsResponse
+	(*CreateAlbumRequest)(nil),         // 37: umbela.v1.CreateAlbumRequest
+	(*CreateAlbumResponse)(nil),        // 38: umbela.v1.CreateAlbumResponse
+	(*SearchPhotosRequest)(nil),        // 39: umbela.v1.SearchPhotosRequest
+	(*SearchHit)(nil),                  // 40: umbela.v1.SearchHit
+	(*SearchPhotosResponse)(nil),       // 41: umbela.v1.SearchPhotosResponse
+	(*AIModelSummary)(nil),             // 42: umbela.v1.AIModelSummary
+	(*ListAIModelsRequest)(nil),        // 43: umbela.v1.ListAIModelsRequest
+	(*ListAIModelsResponse)(nil),       // 44: umbela.v1.ListAIModelsResponse
+	(*SetAIModelRequest)(nil),          // 45: umbela.v1.SetAIModelRequest
+	(*SetAIModelResponse)(nil),         // 46: umbela.v1.SetAIModelResponse
+	(*ListPlacesRequest)(nil),          // 47: umbela.v1.ListPlacesRequest
+	(*ListPlacesResponse)(nil),         // 48: umbela.v1.ListPlacesResponse
+	(*FilterNewPhotosRequest)(nil),     // 49: umbela.v1.FilterNewPhotosRequest
+	(*FilterNewPhotosResponse)(nil),    // 50: umbela.v1.FilterNewPhotosResponse
+	(*UploadPhotoRequest)(nil),         // 51: umbela.v1.UploadPhotoRequest
+	(*UploadPhotoResponse)(nil),        // 52: umbela.v1.UploadPhotoResponse
 }
 var file_internal_api_proto_v1_photo_proto_depIdxs = []int32{
 	1,  // 0: umbela.v1.GetTimelineResponse.photos:type_name -> umbela.v1.PhotoSummary
 	5,  // 1: umbela.v1.GetTimelineBucketsResponse.buckets:type_name -> umbela.v1.TimelineBucket
 	1,  // 2: umbela.v1.PhotoDetails.summary:type_name -> umbela.v1.PhotoSummary
 	9,  // 3: umbela.v1.PhotoDetails.faces:type_name -> umbela.v1.FaceInPhoto
-	10, // 4: umbela.v1.GetPhotoDetailsResponse.photo:type_name -> umbela.v1.PhotoDetails
-	19, // 5: umbela.v1.ListPeopleResponse.people:type_name -> umbela.v1.PersonSummary
-	19, // 6: umbela.v1.LabelPersonResponse.person:type_name -> umbela.v1.PersonSummary
-	19, // 7: umbela.v1.SetPersonCoverResponse.person:type_name -> umbela.v1.PersonSummary
-	28, // 8: umbela.v1.SetAlbumCoverResponse.album:type_name -> umbela.v1.AlbumSummary
-	19, // 9: umbela.v1.GetPersonDetailsResponse.person:type_name -> umbela.v1.PersonSummary
-	28, // 10: umbela.v1.GetPersonDetailsResponse.albums:type_name -> umbela.v1.AlbumSummary
-	29, // 11: umbela.v1.GetPersonDetailsResponse.places:type_name -> umbela.v1.PlaceSummary
-	1,  // 12: umbela.v1.GetPersonDetailsResponse.photos:type_name -> umbela.v1.PhotoSummary
-	28, // 13: umbela.v1.ListAlbumsResponse.albums:type_name -> umbela.v1.AlbumSummary
-	28, // 14: umbela.v1.CreateAlbumResponse.album:type_name -> umbela.v1.AlbumSummary
-	29, // 15: umbela.v1.ListPlacesResponse.places:type_name -> umbela.v1.PlaceSummary
-	2,  // 16: umbela.v1.PhotoService.GetTimeline:input_type -> umbela.v1.GetTimelineRequest
-	4,  // 17: umbela.v1.PhotoService.GetTimelineBuckets:input_type -> umbela.v1.GetTimelineBucketsRequest
-	7,  // 18: umbela.v1.PhotoService.StreamThumbnail:input_type -> umbela.v1.GetThumbnailRequest
-	8,  // 19: umbela.v1.PhotoService.StreamFullImage:input_type -> umbela.v1.GetFullImageRequest
-	11, // 20: umbela.v1.PhotoService.GetPhotoDetails:input_type -> umbela.v1.GetPhotoDetailsRequest
-	13, // 21: umbela.v1.PhotoService.ToggleFavorite:input_type -> umbela.v1.ToggleFavoriteRequest
-	15, // 22: umbela.v1.PhotoService.DeletePhoto:input_type -> umbela.v1.DeletePhotoRequest
-	17, // 23: umbela.v1.PhotoService.AddPhotoToAlbum:input_type -> umbela.v1.AddPhotoToAlbumRequest
-	20, // 24: umbela.v1.PhotoService.ListPeople:input_type -> umbela.v1.ListPeopleRequest
-	22, // 25: umbela.v1.PhotoService.LabelPerson:input_type -> umbela.v1.LabelPersonRequest
-	30, // 26: umbela.v1.PhotoService.GetPersonDetails:input_type -> umbela.v1.GetPersonDetailsRequest
-	24, // 27: umbela.v1.PhotoService.SetPersonCover:input_type -> umbela.v1.SetPersonCoverRequest
-	32, // 28: umbela.v1.PhotoService.ListAlbums:input_type -> umbela.v1.ListAlbumsRequest
-	34, // 29: umbela.v1.PhotoService.CreateAlbum:input_type -> umbela.v1.CreateAlbumRequest
-	26, // 30: umbela.v1.PhotoService.SetAlbumCover:input_type -> umbela.v1.SetAlbumCoverRequest
-	36, // 31: umbela.v1.PhotoService.ListPlaces:input_type -> umbela.v1.ListPlacesRequest
-	38, // 32: umbela.v1.PhotoService.FilterNewPhotos:input_type -> umbela.v1.FilterNewPhotosRequest
-	40, // 33: umbela.v1.PhotoService.UploadPhoto:input_type -> umbela.v1.UploadPhotoRequest
-	3,  // 34: umbela.v1.PhotoService.GetTimeline:output_type -> umbela.v1.GetTimelineResponse
-	6,  // 35: umbela.v1.PhotoService.GetTimelineBuckets:output_type -> umbela.v1.GetTimelineBucketsResponse
-	0,  // 36: umbela.v1.PhotoService.StreamThumbnail:output_type -> umbela.v1.Chunk
-	0,  // 37: umbela.v1.PhotoService.StreamFullImage:output_type -> umbela.v1.Chunk
-	12, // 38: umbela.v1.PhotoService.GetPhotoDetails:output_type -> umbela.v1.GetPhotoDetailsResponse
-	14, // 39: umbela.v1.PhotoService.ToggleFavorite:output_type -> umbela.v1.ToggleFavoriteResponse
-	16, // 40: umbela.v1.PhotoService.DeletePhoto:output_type -> umbela.v1.DeletePhotoResponse
-	18, // 41: umbela.v1.PhotoService.AddPhotoToAlbum:output_type -> umbela.v1.AddPhotoToAlbumResponse
-	21, // 42: umbela.v1.PhotoService.ListPeople:output_type -> umbela.v1.ListPeopleResponse
-	23, // 43: umbela.v1.PhotoService.LabelPerson:output_type -> umbela.v1.LabelPersonResponse
-	31, // 44: umbela.v1.PhotoService.GetPersonDetails:output_type -> umbela.v1.GetPersonDetailsResponse
-	25, // 45: umbela.v1.PhotoService.SetPersonCover:output_type -> umbela.v1.SetPersonCoverResponse
-	33, // 46: umbela.v1.PhotoService.ListAlbums:output_type -> umbela.v1.ListAlbumsResponse
-	35, // 47: umbela.v1.PhotoService.CreateAlbum:output_type -> umbela.v1.CreateAlbumResponse
-	27, // 48: umbela.v1.PhotoService.SetAlbumCover:output_type -> umbela.v1.SetAlbumCoverResponse
-	37, // 49: umbela.v1.PhotoService.ListPlaces:output_type -> umbela.v1.ListPlacesResponse
-	39, // 50: umbela.v1.PhotoService.FilterNewPhotos:output_type -> umbela.v1.FilterNewPhotosResponse
-	41, // 51: umbela.v1.PhotoService.UploadPhoto:output_type -> umbela.v1.UploadPhotoResponse
-	34, // [34:52] is the sub-list for method output_type
-	16, // [16:34] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	13, // 4: umbela.v1.PhotoDetails.model_results:type_name -> umbela.v1.ModelResults
+	11, // 5: umbela.v1.ModelResults.detections:type_name -> umbela.v1.Detection
+	12, // 6: umbela.v1.ModelResults.classifications:type_name -> umbela.v1.Classification
+	10, // 7: umbela.v1.GetPhotoDetailsResponse.photo:type_name -> umbela.v1.PhotoDetails
+	22, // 8: umbela.v1.ListPeopleResponse.people:type_name -> umbela.v1.PersonSummary
+	22, // 9: umbela.v1.LabelPersonResponse.person:type_name -> umbela.v1.PersonSummary
+	22, // 10: umbela.v1.SetPersonCoverResponse.person:type_name -> umbela.v1.PersonSummary
+	31, // 11: umbela.v1.SetAlbumCoverResponse.album:type_name -> umbela.v1.AlbumSummary
+	22, // 12: umbela.v1.GetPersonDetailsResponse.person:type_name -> umbela.v1.PersonSummary
+	31, // 13: umbela.v1.GetPersonDetailsResponse.albums:type_name -> umbela.v1.AlbumSummary
+	32, // 14: umbela.v1.GetPersonDetailsResponse.places:type_name -> umbela.v1.PlaceSummary
+	1,  // 15: umbela.v1.GetPersonDetailsResponse.photos:type_name -> umbela.v1.PhotoSummary
+	31, // 16: umbela.v1.ListAlbumsResponse.albums:type_name -> umbela.v1.AlbumSummary
+	31, // 17: umbela.v1.CreateAlbumResponse.album:type_name -> umbela.v1.AlbumSummary
+	1,  // 18: umbela.v1.SearchHit.photo:type_name -> umbela.v1.PhotoSummary
+	40, // 19: umbela.v1.SearchPhotosResponse.hits:type_name -> umbela.v1.SearchHit
+	42, // 20: umbela.v1.ListAIModelsResponse.models:type_name -> umbela.v1.AIModelSummary
+	42, // 21: umbela.v1.SetAIModelResponse.models:type_name -> umbela.v1.AIModelSummary
+	32, // 22: umbela.v1.ListPlacesResponse.places:type_name -> umbela.v1.PlaceSummary
+	2,  // 23: umbela.v1.PhotoService.GetTimeline:input_type -> umbela.v1.GetTimelineRequest
+	4,  // 24: umbela.v1.PhotoService.GetTimelineBuckets:input_type -> umbela.v1.GetTimelineBucketsRequest
+	7,  // 25: umbela.v1.PhotoService.StreamThumbnail:input_type -> umbela.v1.GetThumbnailRequest
+	8,  // 26: umbela.v1.PhotoService.StreamFullImage:input_type -> umbela.v1.GetFullImageRequest
+	14, // 27: umbela.v1.PhotoService.GetPhotoDetails:input_type -> umbela.v1.GetPhotoDetailsRequest
+	16, // 28: umbela.v1.PhotoService.ToggleFavorite:input_type -> umbela.v1.ToggleFavoriteRequest
+	18, // 29: umbela.v1.PhotoService.DeletePhoto:input_type -> umbela.v1.DeletePhotoRequest
+	20, // 30: umbela.v1.PhotoService.AddPhotoToAlbum:input_type -> umbela.v1.AddPhotoToAlbumRequest
+	23, // 31: umbela.v1.PhotoService.ListPeople:input_type -> umbela.v1.ListPeopleRequest
+	25, // 32: umbela.v1.PhotoService.LabelPerson:input_type -> umbela.v1.LabelPersonRequest
+	33, // 33: umbela.v1.PhotoService.GetPersonDetails:input_type -> umbela.v1.GetPersonDetailsRequest
+	27, // 34: umbela.v1.PhotoService.SetPersonCover:input_type -> umbela.v1.SetPersonCoverRequest
+	35, // 35: umbela.v1.PhotoService.ListAlbums:input_type -> umbela.v1.ListAlbumsRequest
+	37, // 36: umbela.v1.PhotoService.CreateAlbum:input_type -> umbela.v1.CreateAlbumRequest
+	29, // 37: umbela.v1.PhotoService.SetAlbumCover:input_type -> umbela.v1.SetAlbumCoverRequest
+	47, // 38: umbela.v1.PhotoService.ListPlaces:input_type -> umbela.v1.ListPlacesRequest
+	39, // 39: umbela.v1.PhotoService.SearchPhotos:input_type -> umbela.v1.SearchPhotosRequest
+	43, // 40: umbela.v1.PhotoService.ListAIModels:input_type -> umbela.v1.ListAIModelsRequest
+	45, // 41: umbela.v1.PhotoService.SetAIModel:input_type -> umbela.v1.SetAIModelRequest
+	49, // 42: umbela.v1.PhotoService.FilterNewPhotos:input_type -> umbela.v1.FilterNewPhotosRequest
+	51, // 43: umbela.v1.PhotoService.UploadPhoto:input_type -> umbela.v1.UploadPhotoRequest
+	3,  // 44: umbela.v1.PhotoService.GetTimeline:output_type -> umbela.v1.GetTimelineResponse
+	6,  // 45: umbela.v1.PhotoService.GetTimelineBuckets:output_type -> umbela.v1.GetTimelineBucketsResponse
+	0,  // 46: umbela.v1.PhotoService.StreamThumbnail:output_type -> umbela.v1.Chunk
+	0,  // 47: umbela.v1.PhotoService.StreamFullImage:output_type -> umbela.v1.Chunk
+	15, // 48: umbela.v1.PhotoService.GetPhotoDetails:output_type -> umbela.v1.GetPhotoDetailsResponse
+	17, // 49: umbela.v1.PhotoService.ToggleFavorite:output_type -> umbela.v1.ToggleFavoriteResponse
+	19, // 50: umbela.v1.PhotoService.DeletePhoto:output_type -> umbela.v1.DeletePhotoResponse
+	21, // 51: umbela.v1.PhotoService.AddPhotoToAlbum:output_type -> umbela.v1.AddPhotoToAlbumResponse
+	24, // 52: umbela.v1.PhotoService.ListPeople:output_type -> umbela.v1.ListPeopleResponse
+	26, // 53: umbela.v1.PhotoService.LabelPerson:output_type -> umbela.v1.LabelPersonResponse
+	34, // 54: umbela.v1.PhotoService.GetPersonDetails:output_type -> umbela.v1.GetPersonDetailsResponse
+	28, // 55: umbela.v1.PhotoService.SetPersonCover:output_type -> umbela.v1.SetPersonCoverResponse
+	36, // 56: umbela.v1.PhotoService.ListAlbums:output_type -> umbela.v1.ListAlbumsResponse
+	38, // 57: umbela.v1.PhotoService.CreateAlbum:output_type -> umbela.v1.CreateAlbumResponse
+	30, // 58: umbela.v1.PhotoService.SetAlbumCover:output_type -> umbela.v1.SetAlbumCoverResponse
+	48, // 59: umbela.v1.PhotoService.ListPlaces:output_type -> umbela.v1.ListPlacesResponse
+	41, // 60: umbela.v1.PhotoService.SearchPhotos:output_type -> umbela.v1.SearchPhotosResponse
+	44, // 61: umbela.v1.PhotoService.ListAIModels:output_type -> umbela.v1.ListAIModelsResponse
+	46, // 62: umbela.v1.PhotoService.SetAIModel:output_type -> umbela.v1.SetAIModelResponse
+	50, // 63: umbela.v1.PhotoService.FilterNewPhotos:output_type -> umbela.v1.FilterNewPhotosResponse
+	52, // 64: umbela.v1.PhotoService.UploadPhoto:output_type -> umbela.v1.UploadPhotoResponse
+	44, // [44:65] is the sub-list for method output_type
+	23, // [23:44] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_internal_api_proto_v1_photo_proto_init() }
@@ -2597,7 +3314,7 @@ func file_internal_api_proto_v1_photo_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_internal_api_proto_v1_photo_proto_rawDesc), len(file_internal_api_proto_v1_photo_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   42,
+			NumMessages:   53,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

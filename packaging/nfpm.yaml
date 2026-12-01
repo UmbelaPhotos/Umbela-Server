@@ -9,6 +9,10 @@ contents:
     dst: /usr/bin/umbela-cli
   - src: dist/libonnxruntime.so
     dst: /usr/lib/umbela/libonnxruntime.so
+  - src: dist/models/model_uint8.onnx
+    dst: /usr/lib/umbela/models/model_uint8.onnx
+  - src: dist/models/tokenizer.json
+    dst: /usr/lib/umbela/models/tokenizer.json
 overrides:
   deb:
     depends: [libvips42, libssl3, "tor (>= 0.4.8)"]
