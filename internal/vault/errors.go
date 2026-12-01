@@ -36,3 +36,12 @@ var ErrPhotoNotOfPerson = errors.New("person is not in the photo")
 
 // ErrLocked is returned when the vault database is closed (see Vault.Lock).
 var ErrLocked = errors.New("vault is locked")
+
+// ErrInvalidSearch is returned when a search is empty or too long.
+var ErrInvalidSearch = errors.New("invalid search")
+
+// ErrSearchUnavailable is returned when the search model cannot be used.
+var ErrSearchUnavailable = errors.New("search is not available")
+
+// ErrModelNotFound is returned when no model has the requested type and id.
+var ErrModelNotFound = errors.New("model not found")

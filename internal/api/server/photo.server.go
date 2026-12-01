@@ -8,6 +8,7 @@ import (
 
 	pb "umbela-server/internal/api/pb"
 	"umbela-server/internal/auth"
+	"umbela-server/internal/models"
 	"umbela-server/internal/vault"
 )
 
@@ -271,6 +272,57 @@ func (s *PhotoServer) CreateAlbum(ctx context.Context, req *connect.Request[pb.C
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	return connect.NewResponse(&pb.CreateAlbumResponse{Album: album}), nil
+}
+
+func (s *PhotoServer) SearchPhotos(ctx context.Context, req *connect.Request[pb.SearchPhotosRequest]) (*connect.Response[pb.SearchPhotosResponse], error) {
+	release, lockErr := s.acquire()
+	if lockErr != nil {
+		return nil, lockErr
+	}
+	defer release()
+
+	hits, err := s.v.SearchPhotos(ctx, req.Msg.GetQuery(), req.Msg.GetPersonIds(), int(req.Msg.GetLimit()))
+	if errors.Is(err, vault.ErrInvalidSearch) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	if errors.Is(err, vault.ErrSearchUnavailable) {
+		return nil, connect.NewError(connect.CodeUnavailable, err)
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&pb.SearchPhotosResponse{Hits: hits}), nil
+}
+
+func (s *PhotoServer) ListAIModels(ctx context.Context, req *connect.Request[pb.ListAIModelsRequest]) (*connect.Response[pb.ListAIModelsResponse], error) {
+	release, lockErr := s.acquire()
+	if lockErr != nil {
+		return nil, lockErr
+	}
+	defer release()
+
+	found, err := s.v.ListModels(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&pb.ListAIModelsResponse{Models: found}), nil
+}
+
+func (s *PhotoServer) SetAIModel(ctx context.Context, req *connect.Request[pb.SetAIModelRequest]) (*connect.Response[pb.SetAIModelResponse], error) {
+	release, lockErr := s.acquire()
+	if lockErr != nil {
+		return nil, lockErr
+	}
+	defer release()
+
+	found, err := s.v.SetModel(ctx, models.ModelType(req.Msg.GetType()), req.Msg.GetModelId(), req.Msg.GetActive())
+	if errors.Is(err, vault.ErrModelNotFound) {
+		return nil, connect.NewError(connect.CodeNotFound, err)
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&pb.SetAIModelResponse{Models: found}), nil
 }
 
 func (s *PhotoServer) ListPlaces(ctx context.Context, req *connect.Request[pb.ListPlacesRequest]) (*connect.Response[pb.ListPlacesResponse], error) {

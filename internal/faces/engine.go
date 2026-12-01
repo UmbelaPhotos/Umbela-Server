@@ -6,11 +6,10 @@
 package faces
 
 import (
+	"cmp"
 	_ "embed"
 	"fmt"
 	"image"
-
-	ort "github.com/yalue/onnxruntime_go"
 )
 
 //go:embed models/yunet.onnx
@@ -22,43 +21,56 @@ var sfaceModel []byte
 // Engine holds the loaded models. It is safe for concurrent use, although
 // calls to the same model are serialized.
 type Engine struct {
-	detector *detector
-	embedder *embedder
+	detector   *detector
+	embedder   *embedder
+	thresholds Thresholds
 }
 
-// NewEngine loads the models. ortLibPath is the path to the ONNX Runtime
-// shared library (libonnxruntime.so, .dylib or onnxruntime.dll). If empty,
-// the library is looked up by its default name.
+// Thresholds replace the default ones; 0 keeps the default.
+type Thresholds struct {
+	// Detection is the minimum score of a face.
+	Detection float32
+	// Match is the minimum similarity of two faces of the same person.
+	Match float32
+}
+
+// NewEngine loads the bundled models. ortLibPath is the path to the ONNX
+// Runtime shared library (libonnxruntime.so, .dylib or onnxruntime.dll). If
+// empty, the library is looked up by its default name.
 func NewEngine(ortLibPath string) (*Engine, error) {
-	if !ort.IsInitialized() {
-		if ortLibPath != "" {
-			ort.SetSharedLibraryPath(ortLibPath)
-		}
-		if err := ort.InitializeEnvironment(); err != nil {
-			return nil, fmt.Errorf("initializing ONNX Runtime: %w", err)
-		}
-		// Privacy: never let the runtime send usage telemetry.
-		if err := ort.DisableTelemetry(); err != nil {
-			return nil, fmt.Errorf("disabling ONNX Runtime telemetry: %w", err)
-		}
+	return NewEngineWith(ortLibPath, nil, nil, Thresholds{})
+}
+
+// NewEngineWith is NewEngine with other models; nil means the bundled one. A
+// detector needs the outputs of YuNet and an embedder the input of SFace.
+func NewEngineWith(ortLibPath string, detectorModel, embedderModel []byte, thresholds Thresholds) (*Engine, error) {
+	if detectorModel == nil {
+		detectorModel = yunetModel
+	}
+	if embedderModel == nil {
+		embedderModel = sfaceModel
+	}
+	if err := InitRuntime(ortLibPath); err != nil {
+		return nil, err
 	}
 
-	det, err := newDetector(yunetModel)
+	det, err := newDetector(detectorModel, cmp.Or(thresholds.Detection, scoreThreshold))
 	if err != nil {
 		return nil, fmt.Errorf("loading face detector: %w", err)
 	}
-	emb, err := newEmbedder(sfaceModel)
+	emb, err := newEmbedder(embedderModel)
 	if err != nil {
 		det.close()
 		return nil, fmt.Errorf("loading face embedder: %w", err)
 	}
-	return &Engine{detector: det, embedder: emb}, nil
+	return &Engine{detector: det, embedder: emb, thresholds: thresholds}, nil
 }
 
+// Close frees the models. The ONNX Runtime stays up, other models use it.
 func (e *Engine) Close() error {
 	e.detector.close()
 	e.embedder.close()
-	return ort.DestroyEnvironment()
+	return nil
 }
 
 // Detect returns the faces found in img, best score first.

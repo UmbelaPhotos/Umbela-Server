@@ -34,6 +34,11 @@ func (v *Vault) GetPhotoDetails(ctx context.Context, photoID string) (*pb.PhotoD
 		})
 	}
 
+	results, err := v.modelResults(ctx, photoID)
+	if err != nil {
+		return nil, err
+	}
+
 	return &pb.PhotoDetails{
 		Summary: &pb.PhotoSummary{
 			Id:          p.ID,
@@ -52,5 +57,6 @@ func (v *Vault) GetPhotoDetails(ctx context.Context, photoID string) (*pb.PhotoD
 		Title:           p.Title,
 		Description:     p.Description,
 		AddedAtUnix:     p.CreatedAt.Unix(),
+		ModelResults:    results,
 	}, nil
 }

@@ -76,10 +76,10 @@ func Run(ctx context.Context, cfg *config.ServerConfig, v *vault.Vault, torCtrl 
 		}
 	}()
 
-	// Face recognition runs in the background while the vault is unlocked. If
-	// it cannot start (for example the ONNX Runtime library is missing) the
-	// rest of the server keeps working.
-	v.StartFaceScanner(ctx)
+	// The AI models run in the background while the vault is unlocked. If one
+	// cannot start (for example the ONNX Runtime library is missing) the rest
+	// of the server keeps working.
+	v.StartAIWorker(ctx)
 
 	// A cancelled ctx stops the server too (the background process uses it on Windows).
 	select {
@@ -88,7 +88,7 @@ func Run(ctx context.Context, cfg *config.ServerConfig, v *vault.Vault, torCtrl 
 	}
 	fmt.Println("\nShutting down server and removing RAM...")
 
-	v.StopFaceScanner()
+	v.StopAIWorker()
 
 	keyAgent.ClearKey()
 	sessionStore.DestroyAll()

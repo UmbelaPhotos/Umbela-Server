@@ -70,12 +70,14 @@ curl -fsSLO "$REPO/umbela-cli-linux-$ARCH.tar.gz"
 tar -xzf "umbela-cli-linux-$ARCH.tar.gz"
 sudo mv umbela-cli /usr/local/bin/
 sudo mkdir -p /usr/local/lib/umbela && sudo mv libonnxruntime.so.* /usr/local/lib/umbela/
+sudo cp -R models /usr/local/lib/umbela/
 
 # macOS (Apple Silicon)
 curl -fsSLO "$REPO/umbela-cli-darwin-arm64.tar.gz"
 tar -xzf umbela-cli-darwin-arm64.tar.gz
 sudo mv umbela-cli /usr/local/bin/
 sudo mkdir -p /usr/local/lib/umbela && sudo mv libonnxruntime.*.dylib /usr/local/lib/umbela/
+sudo cp -R models /usr/local/lib/umbela/
 ```
 
 On Windows (PowerShell):
@@ -134,7 +136,7 @@ Use `apt install ./file.deb` rather than `dpkg -i`, which does not download depe
 
 > **Raspberry Pi:** 64-bit Raspberry Pi OS is supported. The 32-bit (`armv7`) system is not.
 
-The packages also install the ONNX Runtime library used for face recognition in `/usr/lib/umbela`.
+The packages also install the ONNX Runtime library used by the AI models in `/usr/lib/umbela`, and the search model in `/usr/lib/umbela/models`.
 
 If you prefer the plain download (`umbela-cli-linux-<arch>.tar.gz`), install libvips, OpenSSL and Tor (the `tor` package) with your package manager, then:
 
@@ -143,6 +145,7 @@ tar -xzf umbela-cli-linux-amd64.tar.gz
 sudo mv umbela-cli /usr/local/bin/
 sudo mkdir -p /usr/local/lib/umbela
 sudo mv libonnxruntime.so.* /usr/local/lib/umbela/
+sudo cp -R models /usr/local/lib/umbela/
 ```
 
 ### macOS
@@ -161,6 +164,7 @@ sudo mv libonnxruntime.so.* /usr/local/lib/umbela/
    # Apple Silicon only: the library used for face recognition
    sudo mkdir -p /usr/local/lib/umbela
    sudo mv libonnxruntime.*.dylib /usr/local/lib/umbela/
+   sudo cp -R models /usr/local/lib/umbela/
    ```
 
 3. The files are not signed or notarized yet. If macOS blocks them after a browser download, remove the quarantine flag:
@@ -169,11 +173,11 @@ sudo mv libonnxruntime.so.* /usr/local/lib/umbela/
    sudo xattr -dr com.apple.quarantine /usr/local/bin/umbela-cli /usr/local/lib/umbela
    ```
 
-> **Intel Macs:** the server works, but face recognition is not available, because ONNX Runtime does not publish a macOS Intel build.
+> **Intel Macs:** the server works, but the AI features are not available, because ONNX Runtime does not publish a macOS Intel build.
 
 ### Windows
 
-Download `umbela-cli-windows-amd64.zip` and extract it to a folder of your choice, for example `C:\Umbela`. Everything it needs (Tor, the image libraries and the face recognition library) is inside, so there is nothing else to install.
+Download `umbela-cli-windows-amd64.zip` and extract it to a folder of your choice, for example `C:\Umbela`. Everything it needs (Tor, the image libraries, the ONNX Runtime library and the search model) is inside, so there is nothing else to install.
 
 Windows marks the files of a downloaded zip as blocked, which can stop the DLLs from loading. Open a PowerShell in that folder and unblock them first:
 
@@ -192,7 +196,7 @@ To run `umbela` from any folder, add that folder to your `PATH`. Your data is ke
 
 > The program is not signed yet, so Windows SmartScreen may show "Windows protected your PC". Choose **More info** and then **Run anyway**. Antivirus software may also warn about it because it starts Tor; the source code and the build are public in this repository.
 
-Keep `umbela-cli.exe` together with the other files of the zip: it looks for `tor\tor.exe`, `data\` and the DLLs next to itself.
+Keep `umbela-cli.exe` together with the other files of the zip: it looks for `tor\tor.exe`, `data\`, `models\` and the DLLs next to itself.
 
 ### Building from source
 
@@ -273,6 +277,90 @@ Asks for your credentials, shuts the background server down cleanly (closing the
 ### Where is my data?
 
 Everything lives in `~/.umbela` (`C:\Users\<you>\.umbela` on Windows). Set the `UMBELA_HOME` environment variable to use another folder. The folder is created for you if it does not exist.
+
+## AI Models
+
+Umbela runs every model on your server with ONNX Runtime. You can add your own in ONNX format:
+
+```bash
+umbela-cli add-ai-model <model.onnx> --type <type> [--name <name>] [-t <threshold>]
+```
+
+| Type | Bundled | How your models are used |
+|---|---|---|
+| `face_detection` | YuNet | Only one. A new one replaces it and **deletes all the people**, after asking you. |
+| `face_embedding` | SFace | Only one, with the same rule. |
+| `search` | SigLIP 2 (see [Search](#search-search)) | You can add several and use one at a time: add it with `--default` or select it in the app. |
+| `detection` | None | All of them run. You turn their results on or off in the app. |
+| `classification` | None | All of them run. You turn their results on or off in the app. |
+
+- `-t`, `--threshold` replaces the default threshold of the model (greater than 0 and at most 1). Search models have none.
+- `add-ai-model --set-defaults` goes back to the bundled face models.
+- Keep the file where it was: Umbela reads it from that path and rejects it if its content changes.
+- All tensors are `float32` (except the token IDs of the search model) and images are planar (`NCHW`). Half precision inputs or outputs are not supported.
+
+### Face detection (`face_detection`)
+
+The model must be [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) or have its same inputs and outputs.
+
+| | Format |
+|---|---|
+| Input | One tensor `[1, 3, H, W]`, **BGR**, values from 0 to 255. `H` and `W` are multiples of 32; 640×640 if they are dynamic. |
+| Outputs | `cls_8`, `cls_16`, `cls_32` and `obj_8`, `obj_16`, `obj_32`: `[1, N, 1]`. `bbox_*`: `[1, N, 4]`. `kps_*`: `[1, N, 10]` (5 landmarks). `N = (H/stride) × (W/stride)`. |
+| Threshold | Minimum score of a face. Default 0.9. |
+
+### Face embedding (`face_embedding`)
+
+| | Format |
+|---|---|
+| Input | `[1, 3, 112, 112]`, **RGB**, values from 0 to 255. The face is already aligned to the ArcFace template. Any other normalization must be part of the model. |
+| Output | One tensor `[1, D]`. Umbela normalizes it and compares faces by cosine similarity. |
+| Threshold | Minimum similarity of two faces of the same person. Default 0.363, the value for SFace: set the one of your model with `-t`. |
+
+### Search (`search`)
+
+The model must be SigLIP 2 base (patch 16, 224 px) with both encoders in one file, like `model_uint8.onnx` of [onnx-community/siglip2-base-patch16-224-ONNX](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX). Its Gemma `tokenizer.json` must be in the same folder.
+
+| | Format |
+|---|---|
+| Inputs | `input_ids`: `int64 [batch, 64]`. `pixel_values`: `[batch, 3, 224, 224]`, RGB from -1 to 1. Each one must accept a batch of 0. |
+| Outputs | `text_embeds` and `image_embeds`: `[batch, D]`, with the same `D`. |
+
+The bundled search model (SigLIP 2 by Google, Apache-2.0) is not inside the executable: the downloads and packages ship it in a `models` folder. If you build from source, run `sh packaging/fetch-models.sh models` and point `UMBELA_SEARCH_MODELS` to that folder, or keep it next to the executable.
+
+### Detection and classification (`detection`, `classification`)
+
+Both use the ONNX export of [Ultralytics](https://docs.ultralytics.com/modes/export/):
+
+```bash
+yolo export model=best.pt format=onnx
+```
+
+| | `detection` | `classification` |
+|---|---|---|
+| Input | `[1, 3, H, W]`, RGB from 0 to 1. The photo is letterboxed over gray. | `[1, 3, H, W]`, RGB from 0 to 1. The center of the photo is cropped. |
+| Output | `[1, 4 + classes, N]`: center x, center y, width and height in input pixels, then the score of each class. | `[1, classes]`: probabilities (softmax inside the model). |
+| Metadata `task` | `detect` | `classify` |
+| Default threshold | 0.5 | 0.1 (up to 5 classes per photo) |
+
+- Detection works with YOLOv8 and YOLO11 exported **without** `nms=True`. Outputs that already include NMS (such as `[1, 300, 6]`) are rejected.
+- The metadata `names` holds the classes, such as `{0: 'cat', 1: 'dog'}`. If `H` and `W` are dynamic, `imgsz` must hold them, such as `[224, 224]`.
+
+#### Your own classifier
+
+A model from PyTorch, Keras or any other framework works if it has one input and one output as described above. Include in the model the softmax and any other normalization it needs, export it as `NCHW` (Keras uses `NHWC` by default) and add the metadata:
+
+```python
+import onnx
+
+model = onnx.load("model.onnx")
+onnx.helper.set_model_props(model, {
+    "task": "classify",
+    "names": "{0: 'cat', 1: 'dog'}",
+    "imgsz": "[224, 224]",
+})
+onnx.save(model, "model.onnx")
+```
 
 ## Architecture and Design Principles
 

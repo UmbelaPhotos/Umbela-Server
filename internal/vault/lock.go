@@ -23,11 +23,11 @@ func (v *Vault) Acquire() (release func(), err error) {
 	return v.mu.RUnlock, nil
 }
 
-// Lock stops the face scanner, waits for the requests in progress, flushes and
+// Lock stops the AI worker, waits for the requests in progress, flushes and
 // closes the database and zeroes the DEK in memory. The image processor stays
 // up (libvips cannot be restarted reliably). Unlock brings the vault back.
 func (v *Vault) Lock() error {
-	v.StopFaceScanner()
+	v.StopAIWorker()
 
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -35,6 +35,7 @@ func (v *Vault) Lock() error {
 	if v.db == nil {
 		return nil
 	}
+	v.closeSearchEngine()
 	err := db.Close(v.db)
 	v.db = nil
 	crypto.CleanBytes(v.config.DEK)
@@ -43,7 +44,7 @@ func (v *Vault) Lock() error {
 }
 
 // Unlock checks the KEK by decrypting the config file with it, which also gives
-// back the DEK, and reopens the database and the face scanner if the vault was
+// back the DEK, and reopens the database and the AI worker if the vault was
 // locked. It returns ErrInvalidPassword when the KEK is wrong.
 func (v *Vault) Unlock(kek []byte) error {
 	cfg, err := config.Read(v.path, kek)
@@ -68,43 +69,43 @@ func (v *Vault) Unlock(kek []byte) error {
 	v.config.DEK = dek
 	v.mu.Unlock()
 
-	v.scanMu.Lock()
-	v.startScannerLocked()
-	v.scanMu.Unlock()
+	v.workerMu.Lock()
+	v.startWorkerLocked()
+	v.workerMu.Unlock()
 	return nil
 }
 
-// StartFaceScanner runs RunFaceScanner in the background until parent is
+// StartAIWorker runs RunAIWorker in the background until parent is
 // cancelled or the vault is locked. Unlock starts it again.
-func (v *Vault) StartFaceScanner(parent context.Context) {
-	v.scanMu.Lock()
-	defer v.scanMu.Unlock()
-	v.scanParent = parent
-	v.startScannerLocked()
+func (v *Vault) StartAIWorker(parent context.Context) {
+	v.workerMu.Lock()
+	defer v.workerMu.Unlock()
+	v.workerParent = parent
+	v.startWorkerLocked()
 }
 
-func (v *Vault) startScannerLocked() {
-	if v.scanDone != nil || v.scanParent == nil {
+func (v *Vault) startWorkerLocked() {
+	if v.workerDone != nil || v.workerParent == nil {
 		return
 	}
-	ctx, cancel := context.WithCancel(v.scanParent)
+	ctx, cancel := context.WithCancel(v.workerParent)
 	done := make(chan struct{})
-	v.scanCancel, v.scanDone = cancel, done
+	v.workerCancel, v.workerDone = cancel, done
 
 	go func() {
 		defer close(done)
-		if err := v.RunFaceScanner(ctx); err != nil && ctx.Err() == nil {
-			fmt.Printf("Face recognition is off: %v\n", err)
+		if err := v.RunAIWorker(ctx); err != nil && ctx.Err() == nil {
+			fmt.Printf("The AI worker stopped: %v\n", err)
 		}
 	}()
 }
 
-// StopFaceScanner stops the scanner and waits up to 10 seconds for it.
-func (v *Vault) StopFaceScanner() {
-	v.scanMu.Lock()
-	cancel, done := v.scanCancel, v.scanDone
-	v.scanCancel, v.scanDone = nil, nil
-	v.scanMu.Unlock()
+// StopAIWorker stops the worker and waits up to 10 seconds for it.
+func (v *Vault) StopAIWorker() {
+	v.workerMu.Lock()
+	cancel, done := v.workerCancel, v.workerDone
+	v.workerCancel, v.workerDone = nil, nil
+	v.workerMu.Unlock()
 
 	if cancel == nil {
 		return

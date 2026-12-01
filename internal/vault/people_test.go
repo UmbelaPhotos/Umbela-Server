@@ -294,7 +294,7 @@ func TestMergeSimilarPeople(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := v.mergeSimilarPeople(ctx, storage.NewFaceRepository(v.db)); err != nil {
+	if err := faces.MergeSimilarPeople(ctx, storage.NewFaceRepository(v.db), 0); err != nil {
 		t.Fatal(err)
 	}
 
