@@ -22,6 +22,7 @@ func TestThumbnailQuality(t *testing.T) {
 		t.Skip("no photos in tests/photo/originales")
 	}
 
+	
 	vips.LoggingSettings(nil, vips.LogLevelError)
 	if err := vips.Startup(nil); err != nil {
 		t.Fatal(err)
