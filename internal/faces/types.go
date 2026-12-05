@@ -7,17 +7,17 @@ import (
 )
 
 const (
-	// AlignedSize is the side in pixels of the aligned face crop SFace expects.
+	// AlignedSize is the side in pixels of the aligned face crop AdaFace expects.
 	AlignedSize = 112
-	// EmbeddingSize is the length of the vector SFace produces.
-	EmbeddingSize = 128
+	// EmbeddingSize is the length of the vector AdaFace produces.
+	EmbeddingSize = 512
 	// MatchThreshold is the cosine similarity above which two faces are
 	// merged into the same person automatically.
 	MatchThreshold = 0.4
-	// SuggestThreshold is the cosine similarity (the value recommended for
-	// SFace) above which two faces might be the same person. Between this and
-	// MatchThreshold the pair should be suggested to the user, not merged.
-	SuggestThreshold = 0.363
+	// SuggestThreshold is the cosine similarity above which two faces might be
+	// the same person. Between this and MatchThreshold the pair should be
+	// suggested to the user, not merged.
+	SuggestThreshold = 0.4
 )
 
 type Point struct {

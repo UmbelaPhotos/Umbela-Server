@@ -15,15 +15,13 @@ import (
 
 const (
 	// A face joins an existing person when it is at least this similar to the
-	// person's centroid. It is the value SFace recommends to tell if two faces
-	// are the same person; a stricter one split people between photos taken
-	// with different light, age or angle.
+	// person's centroid.
 	faceMatchThreshold = SuggestThreshold
 
 	// Two people whose centroids are at least this similar are merged into
 	// one. Centroids average many faces, so they are less noisy than a single
 	// face, but a merge cannot be undone, hence a bit above the match value.
-	personMergeThreshold = 0.363
+	personMergeThreshold = 0.4
 )
 
 // person is a group of faces of the same individual, as kept in memory.
@@ -80,7 +78,7 @@ func scanPhoto(engine *Engine, people []*person, photoID string, img image.Image
 				Samples:   match.samples + 1,
 			})
 		} else {
-			personID = uuid.NewV7().String()
+			personID = uuid.NewV4().String()
 			result.NewPeople = append(result.NewPeople, &models.Face{
 				ID:        personID,
 				Embedding: EncodeEmbedding(f.Embedding),

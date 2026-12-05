@@ -21,6 +21,7 @@ type Photo struct {
 	Longitude   float64   `bun:"longitude"`
 	FilePath    string    `bun:"file_path,notnull"`
 	ThumbPath   string    `bun:"thumb_path"`
+	InterPath	string	  `bun:"inter_path"`
 	Blurhash    string    `bun:"blurhash"`
 	CreatedAt   time.Time `bun:"created_at,nullzero,notnull,default:current_timestamp"`
 	Favorite    bool      `bun:"favorite,default:false"`

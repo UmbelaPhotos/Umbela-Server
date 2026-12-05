@@ -28,22 +28,29 @@ func NewPhotoRepository(db *bun.DB) *PhotoRepository {
 	return &PhotoRepository{db: db}
 }
 
-// Save saves a new Photo in the DB.If there already exists a photo with the same 
-// Hash (deduplication), returns the instance without an error.
+// Save saves a new Photo in the DB. If there already exists a photo with the same
+// Hash (deduplication), nothing is inserted and inserted is false.
 //
 // Input:  ctx context.Context, photo *models.Photo with all required fields
-// Output: error if the insert fails for another unexpected reason
-func (r *PhotoRepository) Save(ctx context.Context, photo *models.Photo) error {
+// Output: inserted, and error if the insert fails for another unexpected reason
+func (r *PhotoRepository) Save(ctx context.Context, photo *models.Photo) (inserted bool, err error) {
 	if photo.ID == "" {
-        id := uuid.NewV7()
+        id := uuid.NewV4()
         photo.ID = id.String()
     }
-	_, err := r.db.NewInsert().
+	res, err := r.db.NewInsert().
 		Model(photo).
-		Returning(""). 
+		Returning("").
 		On("CONFLICT (hash) DO NOTHING").
 		Exec(ctx)
-	return err
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return n > 0, nil
 }
 
 // GetByID searches a Photo by its id.

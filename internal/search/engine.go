@@ -30,7 +30,7 @@ type Engine struct {
 
 // NewEngine takes a model file that has its tokenizer next to it.
 func NewEngine(path string) (*Engine, error) {
-	id, err := crypto.ComputeSHA256(path)
+	id, err := crypto.ComputeSHA256File(path)
 	if err != nil {
 		return nil, fmt.Errorf("hashing the search model: %w", err)
 	}

@@ -27,6 +27,7 @@ type VaultConfig struct {
 	DataDir     string `json:"data_dir"`
 	ImageDir    string `json:"image_dir"`
 	ThumbsDir   string `json:"thumbs_dir"`
+	IntersDir	string `json:"inters_dir"`
 	DBPath      string `json:"db_path"`
 	ThumbWidth  int    `json:"thumb_width"`
 	ThumbHeight int    `json:"thumb_height"`
@@ -54,6 +55,7 @@ func DefaultConfig(userPath string) (*Config, error) {
 			DataDir:   userPath,
 			ImageDir:  filepath.Join(userPath, "images"),
 			ThumbsDir: filepath.Join(userPath, "thumbs"),
+			IntersDir: filepath.Join(userPath, "inters"),
 			DBPath:    filepath.Join(userPath, "umbela.db"),
 		},
 		Server: ServerConfig{

@@ -109,7 +109,7 @@ func readModel(m *models.AIModel) ([]byte, error) {
 }
 
 func checkHash(name, path, want string) error {
-	hash, err := crypto.ComputeSHA256(path)
+	hash, err := crypto.ComputeSHA256File(path)
 	if err != nil {
 		return fmt.Errorf("reading model %s: %w", name, err)
 	}

@@ -1,5 +1,5 @@
 // Package faces detects faces in photos and turns them into embeddings, using
-// YuNet (detection) and SFace (recognition) through ONNX Runtime.
+// YuNet (detection) and AdaFace (recognition) through ONNX Runtime.
 //
 // The models are embedded in the binary. ONNX Runtime itself is a shared
 // library that must be available at run time.
@@ -12,11 +12,11 @@ import (
 	"image"
 )
 
-//go:embed models/yunet.onnx
+//go:embed models/yunet/yunet.onnx
 var yunetModel []byte
 
-//go:embed models/sface.onnx
-var sfaceModel []byte
+//go:embed models/AdaFace/adaface_ir_18.onnx
+var adafaceModel []byte
 
 // Engine holds the loaded models. It is safe for concurrent use, although
 // calls to the same model are serialized.
@@ -42,13 +42,13 @@ func NewEngine(ortLibPath string) (*Engine, error) {
 }
 
 // NewEngineWith is NewEngine with other models; nil means the bundled one. A
-// detector needs the outputs of YuNet and an embedder the input of SFace.
+// detector needs the outputs of YuNet and an embedder the input of AdaFace.
 func NewEngineWith(ortLibPath string, detectorModel, embedderModel []byte, thresholds Thresholds) (*Engine, error) {
 	if detectorModel == nil {
 		detectorModel = yunetModel
 	}
 	if embedderModel == nil {
-		embedderModel = sfaceModel
+		embedderModel = adafaceModel
 	}
 	if err := InitRuntime(ortLibPath); err != nil {
 		return nil, err

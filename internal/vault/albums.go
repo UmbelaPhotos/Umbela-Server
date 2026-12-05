@@ -64,7 +64,7 @@ func (v *Vault) AddPhotoToAlbum(ctx context.Context, photoID, albumID string) er
 }
 
 // DeletePhoto removes the photo from the database and its encrypted original
-// and thumbnail from disk.
+// intermediate and thumbnail from disk.
 func (v *Vault) DeletePhoto(ctx context.Context, photoID string) error {
 	photos := storage.NewPhotoRepository(v.db)
 
@@ -83,7 +83,7 @@ func (v *Vault) DeletePhoto(ctx context.Context, photoID string) error {
 	}
 
 	// The row is gone; a file that is already missing is not a failure.
-	for _, path := range []string{photo.FilePath, photo.ThumbPath} {
+	for _, path := range []string{photo.FilePath, photo.InterPath, photo.ThumbPath} {
 		if path == "" {
 			continue
 		}

@@ -114,6 +114,20 @@ func (s *PhotoServer) StreamThumbnail(ctx context.Context, req *connect.Request[
 	return s.v.StreamThumbnail(ctx, req.Msg.GetPhotoId(), stream)
 }
 
+func (s *PhotoServer) StreamIntermediateImage(ctx context.Context, req *connect.Request[pb.GetIntermediateImageRequest], stream *connect.ServerStream[pb.Chunk]) error {
+	release, lockErr := s.acquire()
+	if lockErr != nil {
+		return lockErr
+	}
+	defer release()
+
+	err := s.v.StreamIntermediateImage(ctx, req.Msg.GetPhotoId(), stream)
+	if errors.Is(err, vault.ErrPhotoNotFound) {
+		return connect.NewError(connect.CodeNotFound, err)
+	}
+	return err
+}
+
 func (s *PhotoServer) StreamFullImage(ctx context.Context, req *connect.Request[pb.GetFullImageRequest], stream *connect.ServerStream[pb.Chunk]) error {
 	release, lockErr := s.acquire()
 	if lockErr != nil {

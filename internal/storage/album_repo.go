@@ -23,7 +23,7 @@ func NewAlbumRepository(db *bun.DB) *AlbumRepository{
 
 func (r *AlbumRepository) Save(ctx context.Context, album *models.Album) error {
     if album.ID == "" {
-        id := uuid.NewV7()
+        id := uuid.NewV4()
         album.ID = id.String()
     }
 	_, err := r.db.NewInsert().
@@ -154,7 +154,7 @@ func (r *AlbumRepository) AddPhotoToNamedAlbum(ctx context.Context, photoID, nam
 			Limit(1).
 			Scan(ctx, &albumID)
 		if errors.Is(err, sql.ErrNoRows) {
-			album := &models.Album{ID: uuid.NewV7().String(), Name: name}
+			album := &models.Album{ID: uuid.NewV4().String(), Name: name}
 			if _, err := tx.NewInsert().Model(album).Returning("").Exec(ctx); err != nil {
 				return fmt.Errorf("creating album %q: %w", name, err)
 			}

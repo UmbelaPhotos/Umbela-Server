@@ -45,14 +45,14 @@ func Add(ctx context.Context, db *bun.DB, m *models.AIModel, confirm Confirm) er
 	}
 
 	var err error
-	if m.Hash, err = crypto.ComputeSHA256(m.Path); err != nil {
+	if m.Hash, err = crypto.ComputeSHA256File(m.Path); err != nil {
 		return err
 	}
 	if err := check(m); err != nil {
 		return err
 	}
 
-	m.ID = uuid.NewV7().String()
+	m.ID = uuid.NewV4().String()
 	repo := storage.NewAIRepository(db)
 	if m.Type != models.ModelFaceDetection && m.Type != models.ModelFaceEmbedding {
 		return repo.SaveModel(ctx, m)
@@ -117,7 +117,7 @@ func checkFaces(m *models.AIModel) error {
 
 func checkSearch(m *models.AIModel) error {
 	var err error
-	if m.TokenizerHash, err = crypto.ComputeSHA256(search.TokenizerPath(m.Path)); err != nil {
+	if m.TokenizerHash, err = crypto.ComputeSHA256File(search.TokenizerPath(m.Path)); err != nil {
 		return fmt.Errorf("a search model needs its tokenizer next to it: %w", err)
 	}
 	engine, err := LoadSearch(m)

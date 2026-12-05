@@ -176,3 +176,34 @@ func analyzeFile(t *testing.T, e *Engine, path string) []Face {
 	}
 	return faces
 }
+
+// TestEmbedderOutput checks that the bundled embedder gives unit vectors of
+// EmbeddingSize. It needs UMBELA_ORT_LIB and UMBELA_TEST_PHOTO.
+func TestEmbedderOutput(t *testing.T) {
+	lib := os.Getenv("UMBELA_ORT_LIB")
+	photo := os.Getenv("UMBELA_TEST_PHOTO")
+	if lib == "" || photo == "" {
+		t.Skip("set UMBELA_ORT_LIB and UMBELA_TEST_PHOTO to run")
+	}
+	engine, err := NewEngine(lib)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer engine.Close()
+
+	found := analyzeFile(t, engine, photo)
+	if len(found) == 0 {
+		t.Fatal("no faces found")
+	}
+	e := found[0].Embedding
+	if len(e) != EmbeddingSize {
+		t.Fatalf("embedding has %d values, EmbeddingSize is %d", len(e), EmbeddingSize)
+	}
+	var n float64
+	for _, v := range e {
+		n += float64(v) * float64(v)
+	}
+	if math.Abs(math.Sqrt(n)-1) > 1e-3 {
+		t.Fatalf("embedding norm is %v, want 1", math.Sqrt(n))
+	}
+}

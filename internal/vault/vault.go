@@ -42,7 +42,7 @@ func NewVault(path string, cfg *config.VaultConfig) *Vault {
 
 func (v *Vault) SetUp() error {
 	var err error
-	v.imageProcessor, err = image.NewProcessor(v.config.ThumbsDir, 320, 0)
+	v.imageProcessor, err = image.NewProcessor(v.config.ThumbsDir, v.config.IntersDir, 320, 0, 1080, 0)
 	if err != nil {
 		return err
 	}

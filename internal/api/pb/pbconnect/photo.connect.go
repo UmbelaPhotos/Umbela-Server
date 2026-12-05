@@ -42,6 +42,9 @@ const (
 	// PhotoServiceStreamThumbnailProcedure is the fully-qualified name of the PhotoService's
 	// StreamThumbnail RPC.
 	PhotoServiceStreamThumbnailProcedure = "/umbela.v1.PhotoService/StreamThumbnail"
+	// PhotoServiceStreamIntermediateImageProcedure is the fully-qualified name of the PhotoService's
+	// StreamIntermediateImage RPC.
+	PhotoServiceStreamIntermediateImageProcedure = "/umbela.v1.PhotoService/StreamIntermediateImage"
 	// PhotoServiceStreamFullImageProcedure is the fully-qualified name of the PhotoService's
 	// StreamFullImage RPC.
 	PhotoServiceStreamFullImageProcedure = "/umbela.v1.PhotoService/StreamFullImage"
@@ -96,28 +99,29 @@ const (
 
 // These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
 var (
-	photoServiceServiceDescriptor                  = pb.File_internal_api_proto_v1_photo_proto.Services().ByName("PhotoService")
-	photoServiceGetTimelineMethodDescriptor        = photoServiceServiceDescriptor.Methods().ByName("GetTimeline")
-	photoServiceGetTimelineBucketsMethodDescriptor = photoServiceServiceDescriptor.Methods().ByName("GetTimelineBuckets")
-	photoServiceStreamThumbnailMethodDescriptor    = photoServiceServiceDescriptor.Methods().ByName("StreamThumbnail")
-	photoServiceStreamFullImageMethodDescriptor    = photoServiceServiceDescriptor.Methods().ByName("StreamFullImage")
-	photoServiceGetPhotoDetailsMethodDescriptor    = photoServiceServiceDescriptor.Methods().ByName("GetPhotoDetails")
-	photoServiceToggleFavoriteMethodDescriptor     = photoServiceServiceDescriptor.Methods().ByName("ToggleFavorite")
-	photoServiceDeletePhotoMethodDescriptor        = photoServiceServiceDescriptor.Methods().ByName("DeletePhoto")
-	photoServiceAddPhotoToAlbumMethodDescriptor    = photoServiceServiceDescriptor.Methods().ByName("AddPhotoToAlbum")
-	photoServiceListPeopleMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("ListPeople")
-	photoServiceLabelPersonMethodDescriptor        = photoServiceServiceDescriptor.Methods().ByName("LabelPerson")
-	photoServiceGetPersonDetailsMethodDescriptor   = photoServiceServiceDescriptor.Methods().ByName("GetPersonDetails")
-	photoServiceSetPersonCoverMethodDescriptor     = photoServiceServiceDescriptor.Methods().ByName("SetPersonCover")
-	photoServiceListAlbumsMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("ListAlbums")
-	photoServiceCreateAlbumMethodDescriptor        = photoServiceServiceDescriptor.Methods().ByName("CreateAlbum")
-	photoServiceSetAlbumCoverMethodDescriptor      = photoServiceServiceDescriptor.Methods().ByName("SetAlbumCover")
-	photoServiceListPlacesMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("ListPlaces")
-	photoServiceSearchPhotosMethodDescriptor       = photoServiceServiceDescriptor.Methods().ByName("SearchPhotos")
-	photoServiceListAIModelsMethodDescriptor       = photoServiceServiceDescriptor.Methods().ByName("ListAIModels")
-	photoServiceSetAIModelMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("SetAIModel")
-	photoServiceFilterNewPhotosMethodDescriptor    = photoServiceServiceDescriptor.Methods().ByName("FilterNewPhotos")
-	photoServiceUploadPhotoMethodDescriptor        = photoServiceServiceDescriptor.Methods().ByName("UploadPhoto")
+	photoServiceServiceDescriptor                       = pb.File_internal_api_proto_v1_photo_proto.Services().ByName("PhotoService")
+	photoServiceGetTimelineMethodDescriptor             = photoServiceServiceDescriptor.Methods().ByName("GetTimeline")
+	photoServiceGetTimelineBucketsMethodDescriptor      = photoServiceServiceDescriptor.Methods().ByName("GetTimelineBuckets")
+	photoServiceStreamThumbnailMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("StreamThumbnail")
+	photoServiceStreamIntermediateImageMethodDescriptor = photoServiceServiceDescriptor.Methods().ByName("StreamIntermediateImage")
+	photoServiceStreamFullImageMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("StreamFullImage")
+	photoServiceGetPhotoDetailsMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("GetPhotoDetails")
+	photoServiceToggleFavoriteMethodDescriptor          = photoServiceServiceDescriptor.Methods().ByName("ToggleFavorite")
+	photoServiceDeletePhotoMethodDescriptor             = photoServiceServiceDescriptor.Methods().ByName("DeletePhoto")
+	photoServiceAddPhotoToAlbumMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("AddPhotoToAlbum")
+	photoServiceListPeopleMethodDescriptor              = photoServiceServiceDescriptor.Methods().ByName("ListPeople")
+	photoServiceLabelPersonMethodDescriptor             = photoServiceServiceDescriptor.Methods().ByName("LabelPerson")
+	photoServiceGetPersonDetailsMethodDescriptor        = photoServiceServiceDescriptor.Methods().ByName("GetPersonDetails")
+	photoServiceSetPersonCoverMethodDescriptor          = photoServiceServiceDescriptor.Methods().ByName("SetPersonCover")
+	photoServiceListAlbumsMethodDescriptor              = photoServiceServiceDescriptor.Methods().ByName("ListAlbums")
+	photoServiceCreateAlbumMethodDescriptor             = photoServiceServiceDescriptor.Methods().ByName("CreateAlbum")
+	photoServiceSetAlbumCoverMethodDescriptor           = photoServiceServiceDescriptor.Methods().ByName("SetAlbumCover")
+	photoServiceListPlacesMethodDescriptor              = photoServiceServiceDescriptor.Methods().ByName("ListPlaces")
+	photoServiceSearchPhotosMethodDescriptor            = photoServiceServiceDescriptor.Methods().ByName("SearchPhotos")
+	photoServiceListAIModelsMethodDescriptor            = photoServiceServiceDescriptor.Methods().ByName("ListAIModels")
+	photoServiceSetAIModelMethodDescriptor              = photoServiceServiceDescriptor.Methods().ByName("SetAIModel")
+	photoServiceFilterNewPhotosMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("FilterNewPhotos")
+	photoServiceUploadPhotoMethodDescriptor             = photoServiceServiceDescriptor.Methods().ByName("UploadPhoto")
 )
 
 // PhotoServiceClient is a client for the umbela.v1.PhotoService service.
@@ -127,6 +131,7 @@ type PhotoServiceClient interface {
 	// whole timeline and jump anywhere before loading a single photo.
 	GetTimelineBuckets(context.Context, *connect.Request[pb.GetTimelineBucketsRequest]) (*connect.Response[pb.GetTimelineBucketsResponse], error)
 	StreamThumbnail(context.Context, *connect.Request[pb.GetThumbnailRequest]) (*connect.ServerStreamForClient[pb.Chunk], error)
+	StreamIntermediateImage(context.Context, *connect.Request[pb.GetIntermediateImageRequest]) (*connect.ServerStreamForClient[pb.Chunk], error)
 	StreamFullImage(context.Context, *connect.Request[pb.GetFullImageRequest]) (*connect.ServerStreamForClient[pb.Chunk], error)
 	GetPhotoDetails(context.Context, *connect.Request[pb.GetPhotoDetailsRequest]) (*connect.Response[pb.GetPhotoDetailsResponse], error)
 	// Acciones sobre fotos (Pantalla 7 - Visor)
@@ -176,6 +181,12 @@ func NewPhotoServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+PhotoServiceStreamThumbnailProcedure,
 			connect.WithSchema(photoServiceStreamThumbnailMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
+		streamIntermediateImage: connect.NewClient[pb.GetIntermediateImageRequest, pb.Chunk](
+			httpClient,
+			baseURL+PhotoServiceStreamIntermediateImageProcedure,
+			connect.WithSchema(photoServiceStreamIntermediateImageMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		streamFullImage: connect.NewClient[pb.GetFullImageRequest, pb.Chunk](
@@ -291,27 +302,28 @@ func NewPhotoServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // photoServiceClient implements PhotoServiceClient.
 type photoServiceClient struct {
-	getTimeline        *connect.Client[pb.GetTimelineRequest, pb.GetTimelineResponse]
-	getTimelineBuckets *connect.Client[pb.GetTimelineBucketsRequest, pb.GetTimelineBucketsResponse]
-	streamThumbnail    *connect.Client[pb.GetThumbnailRequest, pb.Chunk]
-	streamFullImage    *connect.Client[pb.GetFullImageRequest, pb.Chunk]
-	getPhotoDetails    *connect.Client[pb.GetPhotoDetailsRequest, pb.GetPhotoDetailsResponse]
-	toggleFavorite     *connect.Client[pb.ToggleFavoriteRequest, pb.ToggleFavoriteResponse]
-	deletePhoto        *connect.Client[pb.DeletePhotoRequest, pb.DeletePhotoResponse]
-	addPhotoToAlbum    *connect.Client[pb.AddPhotoToAlbumRequest, pb.AddPhotoToAlbumResponse]
-	listPeople         *connect.Client[pb.ListPeopleRequest, pb.ListPeopleResponse]
-	labelPerson        *connect.Client[pb.LabelPersonRequest, pb.LabelPersonResponse]
-	getPersonDetails   *connect.Client[pb.GetPersonDetailsRequest, pb.GetPersonDetailsResponse]
-	setPersonCover     *connect.Client[pb.SetPersonCoverRequest, pb.SetPersonCoverResponse]
-	listAlbums         *connect.Client[pb.ListAlbumsRequest, pb.ListAlbumsResponse]
-	createAlbum        *connect.Client[pb.CreateAlbumRequest, pb.CreateAlbumResponse]
-	setAlbumCover      *connect.Client[pb.SetAlbumCoverRequest, pb.SetAlbumCoverResponse]
-	listPlaces         *connect.Client[pb.ListPlacesRequest, pb.ListPlacesResponse]
-	searchPhotos       *connect.Client[pb.SearchPhotosRequest, pb.SearchPhotosResponse]
-	listAIModels       *connect.Client[pb.ListAIModelsRequest, pb.ListAIModelsResponse]
-	setAIModel         *connect.Client[pb.SetAIModelRequest, pb.SetAIModelResponse]
-	filterNewPhotos    *connect.Client[pb.FilterNewPhotosRequest, pb.FilterNewPhotosResponse]
-	uploadPhoto        *connect.Client[pb.UploadPhotoRequest, pb.UploadPhotoResponse]
+	getTimeline             *connect.Client[pb.GetTimelineRequest, pb.GetTimelineResponse]
+	getTimelineBuckets      *connect.Client[pb.GetTimelineBucketsRequest, pb.GetTimelineBucketsResponse]
+	streamThumbnail         *connect.Client[pb.GetThumbnailRequest, pb.Chunk]
+	streamIntermediateImage *connect.Client[pb.GetIntermediateImageRequest, pb.Chunk]
+	streamFullImage         *connect.Client[pb.GetFullImageRequest, pb.Chunk]
+	getPhotoDetails         *connect.Client[pb.GetPhotoDetailsRequest, pb.GetPhotoDetailsResponse]
+	toggleFavorite          *connect.Client[pb.ToggleFavoriteRequest, pb.ToggleFavoriteResponse]
+	deletePhoto             *connect.Client[pb.DeletePhotoRequest, pb.DeletePhotoResponse]
+	addPhotoToAlbum         *connect.Client[pb.AddPhotoToAlbumRequest, pb.AddPhotoToAlbumResponse]
+	listPeople              *connect.Client[pb.ListPeopleRequest, pb.ListPeopleResponse]
+	labelPerson             *connect.Client[pb.LabelPersonRequest, pb.LabelPersonResponse]
+	getPersonDetails        *connect.Client[pb.GetPersonDetailsRequest, pb.GetPersonDetailsResponse]
+	setPersonCover          *connect.Client[pb.SetPersonCoverRequest, pb.SetPersonCoverResponse]
+	listAlbums              *connect.Client[pb.ListAlbumsRequest, pb.ListAlbumsResponse]
+	createAlbum             *connect.Client[pb.CreateAlbumRequest, pb.CreateAlbumResponse]
+	setAlbumCover           *connect.Client[pb.SetAlbumCoverRequest, pb.SetAlbumCoverResponse]
+	listPlaces              *connect.Client[pb.ListPlacesRequest, pb.ListPlacesResponse]
+	searchPhotos            *connect.Client[pb.SearchPhotosRequest, pb.SearchPhotosResponse]
+	listAIModels            *connect.Client[pb.ListAIModelsRequest, pb.ListAIModelsResponse]
+	setAIModel              *connect.Client[pb.SetAIModelRequest, pb.SetAIModelResponse]
+	filterNewPhotos         *connect.Client[pb.FilterNewPhotosRequest, pb.FilterNewPhotosResponse]
+	uploadPhoto             *connect.Client[pb.UploadPhotoRequest, pb.UploadPhotoResponse]
 }
 
 // GetTimeline calls umbela.v1.PhotoService.GetTimeline.
@@ -327,6 +339,11 @@ func (c *photoServiceClient) GetTimelineBuckets(ctx context.Context, req *connec
 // StreamThumbnail calls umbela.v1.PhotoService.StreamThumbnail.
 func (c *photoServiceClient) StreamThumbnail(ctx context.Context, req *connect.Request[pb.GetThumbnailRequest]) (*connect.ServerStreamForClient[pb.Chunk], error) {
 	return c.streamThumbnail.CallServerStream(ctx, req)
+}
+
+// StreamIntermediateImage calls umbela.v1.PhotoService.StreamIntermediateImage.
+func (c *photoServiceClient) StreamIntermediateImage(ctx context.Context, req *connect.Request[pb.GetIntermediateImageRequest]) (*connect.ServerStreamForClient[pb.Chunk], error) {
+	return c.streamIntermediateImage.CallServerStream(ctx, req)
 }
 
 // StreamFullImage calls umbela.v1.PhotoService.StreamFullImage.
@@ -426,6 +443,7 @@ type PhotoServiceHandler interface {
 	// whole timeline and jump anywhere before loading a single photo.
 	GetTimelineBuckets(context.Context, *connect.Request[pb.GetTimelineBucketsRequest]) (*connect.Response[pb.GetTimelineBucketsResponse], error)
 	StreamThumbnail(context.Context, *connect.Request[pb.GetThumbnailRequest], *connect.ServerStream[pb.Chunk]) error
+	StreamIntermediateImage(context.Context, *connect.Request[pb.GetIntermediateImageRequest], *connect.ServerStream[pb.Chunk]) error
 	StreamFullImage(context.Context, *connect.Request[pb.GetFullImageRequest], *connect.ServerStream[pb.Chunk]) error
 	GetPhotoDetails(context.Context, *connect.Request[pb.GetPhotoDetailsRequest]) (*connect.Response[pb.GetPhotoDetailsResponse], error)
 	// Acciones sobre fotos (Pantalla 7 - Visor)
@@ -471,6 +489,12 @@ func NewPhotoServiceHandler(svc PhotoServiceHandler, opts ...connect.HandlerOpti
 		PhotoServiceStreamThumbnailProcedure,
 		svc.StreamThumbnail,
 		connect.WithSchema(photoServiceStreamThumbnailMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
+	photoServiceStreamIntermediateImageHandler := connect.NewServerStreamHandler(
+		PhotoServiceStreamIntermediateImageProcedure,
+		svc.StreamIntermediateImage,
+		connect.WithSchema(photoServiceStreamIntermediateImageMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	photoServiceStreamFullImageHandler := connect.NewServerStreamHandler(
@@ -589,6 +613,8 @@ func NewPhotoServiceHandler(svc PhotoServiceHandler, opts ...connect.HandlerOpti
 			photoServiceGetTimelineBucketsHandler.ServeHTTP(w, r)
 		case PhotoServiceStreamThumbnailProcedure:
 			photoServiceStreamThumbnailHandler.ServeHTTP(w, r)
+		case PhotoServiceStreamIntermediateImageProcedure:
+			photoServiceStreamIntermediateImageHandler.ServeHTTP(w, r)
 		case PhotoServiceStreamFullImageProcedure:
 			photoServiceStreamFullImageHandler.ServeHTTP(w, r)
 		case PhotoServiceGetPhotoDetailsProcedure:
@@ -644,6 +670,10 @@ func (UnimplementedPhotoServiceHandler) GetTimelineBuckets(context.Context, *con
 
 func (UnimplementedPhotoServiceHandler) StreamThumbnail(context.Context, *connect.Request[pb.GetThumbnailRequest], *connect.ServerStream[pb.Chunk]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.PhotoService.StreamThumbnail is not implemented"))
+}
+
+func (UnimplementedPhotoServiceHandler) StreamIntermediateImage(context.Context, *connect.Request[pb.GetIntermediateImageRequest], *connect.ServerStream[pb.Chunk]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.PhotoService.StreamIntermediateImage is not implemented"))
 }
 
 func (UnimplementedPhotoServiceHandler) StreamFullImage(context.Context, *connect.Request[pb.GetFullImageRequest], *connect.ServerStream[pb.Chunk]) error {

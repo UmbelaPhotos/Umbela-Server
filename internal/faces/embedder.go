@@ -9,7 +9,7 @@ import (
 	ort "github.com/yalue/onnxruntime_go"
 )
 
-// embedder runs SFace or a model like it: an aligned 112x112 face in, a vector
+// embedder runs AdaFace or a model like it: an aligned 112x112 face in, a vector
 // out.
 type embedder struct {
 	mu      sync.Mutex
@@ -33,7 +33,7 @@ func newEmbedder(model []byte) (*embedder, error) {
 		}
 	}
 	if input < 0 {
-		return nil, fmt.Errorf("model has no 1x3x%dx%d input, is it SFace?", AlignedSize, AlignedSize)
+		return nil, fmt.Errorf("model has no 1x3x%dx%d input, is it AdaFace?", AlignedSize, AlignedSize)
 	}
 	if len(outputs) != 1 {
 		return nil, fmt.Errorf("expected 1 output, the model has %d", len(outputs))
@@ -85,16 +85,16 @@ func (e *embedder) embed(aligned *image.RGBA) ([]float32, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
-	// SFace wants RGB, 0-255, planar.
+	// AdaFace wants BGR, -1 to 1, planar.
 	data := e.input.GetData()
 	plane := AlignedSize * AlignedSize
 	for y := 0; y < AlignedSize; y++ {
 		row := aligned.Pix[y*aligned.Stride:]
 		for x := 0; x < AlignedSize; x++ {
 			i := y*AlignedSize + x
-			data[i] = float32(row[4*x])
-			data[plane+i] = float32(row[4*x+1])
-			data[2*plane+i] = float32(row[4*x+2])
+			data[i] = (float32(row[4*x+2]) - 127.5) / 127.5
+			data[plane+i] = (float32(row[4*x+1]) - 127.5) / 127.5
+			data[2*plane+i] = (float32(row[4*x]) - 127.5) / 127.5
 		}
 	}
 

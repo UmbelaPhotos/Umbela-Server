@@ -23,6 +23,19 @@ func (v *Vault) StreamThumbnail(ctx context.Context, photoID string, stream *con
 	return v.streamDecryptedFile(photo.ThumbPath, stream)
 }
 
+func (v *Vault) StreamIntermediateImage(ctx context.Context, photoID string, stream *connect.ServerStream[pb.Chunk]) error {
+	var photo models.Photo
+	err := v.db.NewSelect().Model(&photo).Where("id = ?", photoID).Scan(ctx)
+	if err != nil {
+		return err
+	}
+	if photo.InterPath == "" {
+		return ErrPhotoNotFound
+	}
+
+	return v.streamDecryptedFile(photo.InterPath, stream)
+}
+
 func (v *Vault) StreamFullImage(ctx context.Context, photoID string, stream *connect.ServerStream[pb.Chunk]) error {
 	var photo models.Photo
 	err := v.db.NewSelect().Model(&photo).Where("id = ?", photoID).Scan(ctx)

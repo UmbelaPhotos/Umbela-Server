@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
+	"uuid"
 
 	"umbela-server/internal/config"
 	"umbela-server/internal/crypto"
@@ -57,7 +59,7 @@ func IngestPhotos(ctx context.Context, groups []*FileGroup, processor *image.Pro
 	}()
 
 	bar := progressbar.NewOptions(total,
-		progressbar.OptionEnableColorCodes(true), 
+		progressbar.OptionEnableColorCodes(true),
 		progressbar.OptionShowCount(),
 		progressbar.OptionShowIts(),
 		progressbar.OptionSetItsString("photos"),
@@ -65,12 +67,12 @@ func IngestPhotos(ctx context.Context, groups []*FileGroup, processor *image.Pro
 		progressbar.OptionSetWidth(20),
 		progressbar.OptionSetDescription("Ingesting photos"),
 		progressbar.OptionSetTheme(progressbar.Theme{
-        Saucer:        "[magenta]=[reset]",
-        SaucerHead:    "[magenta]>[reset]",
-        SaucerPadding: " ",
-        BarStart:      "[",
-        BarEnd:        "]",
-    	}))
+			Saucer:        "[magenta]=[reset]",
+			SaucerHead:    "[magenta]>[reset]",
+			SaucerPadding: " ",
+			BarStart:      "[",
+			BarEnd:        "]",
+		}))
 
 	var processed, skipped, failed int
 	var errLogs []string
@@ -105,10 +107,16 @@ func processGroup(ctx context.Context, group *FileGroup, processor *image.Proces
 		return nil, nil
 	}
 
-	hash, err := crypto.ComputeSHA256(imagePath)
-	if err != nil {
-		return nil, fmt.Errorf("calculando hash: %w", err)
+	imageBytes := group.Data
+	if imageBytes == nil {
+		var err error
+		imageBytes, err = os.ReadFile(imagePath)
+		if err != nil {
+			return nil, fmt.Errorf("reading image bytes: %w", err)
+		}
 	}
+
+	hash := crypto.ComputeSHA256Bytes(imageBytes)
 
 	existing, err := repo.GetByHash(ctx, hash)
 	if err != nil {
@@ -127,6 +135,8 @@ func processGroup(ctx context.Context, group *FileGroup, processor *image.Proces
 	var metaErr error
 	if group.JSONPath != "" {
 		metadata, metaErr = image.ProcessMetadataJSON(group.JSONPath)
+	} else if group.Data != nil {
+		metadata = image.ExtractEXIFFromBytes(imageBytes, filepath.Base(imagePath))
 	} else {
 		metadata, metaErr = image.ExtractEXIF(imagePath)
 	}
@@ -139,7 +149,8 @@ func processGroup(ctx context.Context, group *FileGroup, processor *image.Proces
 		metadata.CapturedAt = group.CapturedAt
 	}
 
-	destPath := filepath.Join(imagesDir, hash+".umb")
+	randomFileName := uuid.NewV4().String()
+	destPath := filepath.Join(imagesDir, randomFileName+".umb")
 
 	photo := &models.Photo{
 		Hash:        hash,
@@ -157,32 +168,53 @@ func processGroup(ctx context.Context, group *FileGroup, processor *image.Proces
 			return nil, fmt.Errorf("dreating target directory: %w", err)
 		}
 
-		thumbResult, err := processor.GenerateThumbnailAndBlurHash(imagePath, hash, DEK)
+		versions, err := processor.GenerateImageVersions(imageBytes, DEK)
 		if err != nil {
-			return nil, fmt.Errorf("generating thumbnail: %w", err)
+			return nil, fmt.Errorf("generating versions: %w", err)
 		}
-		photo.ThumbPath = thumbResult.ThumbPath
-		photo.Blurhash = thumbResult.Blurhash
-		photo.Width = thumbResult.Width
-		photo.Height = thumbResult.Height
+		photo.ThumbPath = versions.ThumbPath
+		photo.InterPath = versions.InterPath
+		photo.Blurhash = versions.Blurhash
+		photo.Width = versions.Width
+		photo.Height = versions.Height
 
-		plainBytes, err := os.ReadFile(imagePath)
-		if err != nil {
-			return nil, fmt.Errorf("reading original image: %w", err)
-		}
+		// The files are removed if the photo does not end up in the DB.
+		saved := false
+		defer func() {
+			if !saved {
+				os.Remove(versions.ThumbPath)
+				os.Remove(versions.InterPath)
+				os.Remove(destPath)
+			}
+		}()
 
-		if err := processor.SaveImage(destPath, plainBytes, DEK); err != nil {
+		if err := processor.SaveImage(destPath, imageBytes, DEK); err != nil {
 			return nil, fmt.Errorf("saving encrypted original image: %w", err)
 		}
+
+		// Saves to db
+		inserted, err := repo.Save(ctx, photo)
+		if err != nil {
+			return nil, fmt.Errorf("guardando en BD: %w", err)
+		}
+		if !inserted {
+			// Another worker saved the same photo first.
+			existing, err := repo.GetByHash(ctx, hash)
+			if err != nil {
+				return nil, fmt.Errorf("verifying duplicate: %w", err)
+			}
+			if existing != nil && group.Album != "" {
+				if err := albums.AddPhotoToNamedAlbum(ctx, existing.ID, group.Album); err != nil {
+					return nil, err
+				}
+			}
+			return nil, nil
+		}
+		saved = true
 
 		// Eliminate original if user choose move
 		if move {
 			os.Remove(imagePath)
-		}
-
-		// Saves to db
-		if err := repo.Save(ctx, photo); err != nil {
-			return nil, fmt.Errorf("guardando en BD: %w", err)
 		}
 
 		if group.Album != "" {
@@ -195,9 +227,12 @@ func processGroup(ctx context.Context, group *FileGroup, processor *image.Proces
 	return photo, nil
 }
 
-// IngestFile stores one file (a phone upload) and returns its photo. The photo
-// is nil when the vault already had it.
-func IngestFile(ctx context.Context, path string, capturedAt int64, processor *image.Processor, repo *storage.PhotoRepository, albums *storage.AlbumRepository, config *config.VaultConfig) (*models.Photo, error) {
-	group := &FileGroup{ImagePaths: []string{path}, CapturedAt: capturedAt}
+// IngestBytes stores one image already in memory (a phone upload) and returns
+// its photo. The photo is nil when the vault already had it.
+func IngestBytes(ctx context.Context, data []byte, filename string, capturedAt int64, processor *image.Processor, repo *storage.PhotoRepository, albums *storage.AlbumRepository, config *config.VaultConfig) (*models.Photo, error) {
+	if capturedAt == 0 {
+		capturedAt = time.Now().Unix()
+	}
+	group := &FileGroup{ImagePaths: []string{filename}, CapturedAt: capturedAt, Data: data}
 	return processGroup(ctx, group, processor, repo, albums, config.ImageDir, false, false, config.DEK)
 }

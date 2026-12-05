@@ -6,7 +6,7 @@ import (
 )
 
 // arcfaceTemplate is where the five landmarks must land inside the
-// 112x112 aligned crop (the standard template used by ArcFace and SFace).
+// 112x112 aligned crop (the standard template used by ArcFace and AdaFace).
 var arcfaceTemplate = [5]Point{
 	{38.2946, 51.6963},
 	{73.5318, 51.5014},

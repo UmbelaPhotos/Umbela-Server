@@ -92,14 +92,7 @@ func Pair(cmd *cobra.Command, args []string) error {
 		fmt.Print(clearScreen)
 		fmt.Println("Scan this code in your Umbela App:")
 		fmt.Println("--------------------------------------------------")
-		qrterminal.GenerateWithConfig(pairURI, qrterminal.Config{
-			Level:      qrterminal.M,
-			Writer:     os.Stdout,
-			BlackChar:  qrterminal.BLACK_BLACK,
-			WhiteChar:  qrterminal.WHITE_WHITE,
-			HalfBlocks: true,
-			QuietZone:  1,
-		})
+		qrterminal.Generate(pairURI, qrterminal.L, os.Stdout)
 		fmt.Println("--------------------------------------------------")
 		fmt.Printf("URI raw: %s\n\n", pairURI)
 		fmt.Println("Press ENTER (or any key) once the app has scanned it to authorize this device.")
@@ -132,7 +125,6 @@ func Pair(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-// waitKey lee una sola tecla en modo raw (en raw, Ctrl+C llega como 0x03).
 func waitKey() (byte, error) {
 	fd := int(os.Stdin.Fd())
 	old, err := term.MakeRaw(fd)
@@ -141,8 +133,6 @@ func waitKey() (byte, error) {
 	}
 	defer term.Restore(fd, old)
 
-	// Una flecha llega como "\x1b[A" (3 bytes) en una sola lectura: se lee todo
-	// junto para no tomar solo el primer byte como una tecla normal.
 	buf := make([]byte, 32)
 	n, err := os.Stdin.Read(buf)
 	if err != nil {
