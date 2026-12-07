@@ -150,6 +150,6 @@ Distributed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.
 
 <div align="center">
 
-**Your photos. Your keys. Your network.**
+**Your photos.**
 
 </div>

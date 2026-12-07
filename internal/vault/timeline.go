@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/uptrace/bun"
 	pb "umbela-server/internal/api/pb"
 	"umbela-server/internal/models"
 )
@@ -55,7 +56,19 @@ func (v *Vault) GetTimelinePage(
 	pageSize int,
 	cursor string,
 ) (photos []*pb.PhotoSummary, nextCursor string, err error) {
-	return v.timelinePage(ctx, "", fromUnix, toUnix, pageSize, cursor)
+	return v.timelinePage(ctx, "", nil, fromUnix, toUnix, pageSize, cursor)
+}
+
+// GetPlaceTimelinePage is GetTimelinePage limited to the photos of some places
+// (ids as ListPlaces gives them).
+func (v *Vault) GetPlaceTimelinePage(
+	ctx context.Context,
+	placeIDs []string,
+	fromUnix, toUnix int64,
+	pageSize int,
+	cursor string,
+) (photos []*pb.PhotoSummary, nextCursor string, err error) {
+	return v.timelinePage(ctx, "", placeIDs, fromUnix, toUnix, pageSize, cursor)
 }
 
 // GetAlbumTimelinePage is GetTimelinePage limited to the photos of one album.
@@ -66,12 +79,13 @@ func (v *Vault) GetAlbumTimelinePage(
 	pageSize int,
 	cursor string,
 ) (photos []*pb.PhotoSummary, nextCursor string, err error) {
-	return v.timelinePage(ctx, albumID, fromUnix, toUnix, pageSize, cursor)
+	return v.timelinePage(ctx, albumID, nil, fromUnix, toUnix, pageSize, cursor)
 }
 
 func (v *Vault) timelinePage(
 	ctx context.Context,
 	albumID string,
+	placeIDs []string,
 	fromUnix, toUnix int64,
 	pageSize int,
 	cursor string,
@@ -92,6 +106,21 @@ func (v *Vault) timelinePage(
 
 	if albumID != "" {
 		query = query.Where("p.id IN (SELECT photo_id FROM album_photos WHERE album_id = ?)", albumID)
+	}
+	if len(placeIDs) > 0 {
+		query = query.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			for _, id := range placeIDs {
+				lat, lon, ok := placeCell(id)
+				if !ok {
+					// An id we cannot read matches nothing, never everything.
+					q = q.WhereOr("1 = 0")
+					continue
+				}
+				q = q.WhereOr("(latitude >= ? AND latitude < ? AND longitude >= ? AND longitude < ?)",
+					lat-placeCellSize/2, lat+placeCellSize/2, lon-placeCellSize/2, lon+placeCellSize/2)
+			}
+			return q
+		})
 	}
 	if fromUnix > 0 {
 		query = query.Where("captured_at >= ?", fromUnix)

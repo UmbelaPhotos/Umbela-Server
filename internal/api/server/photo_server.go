@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"connectrpc.com/connect"
 
@@ -54,6 +55,16 @@ func (s *PhotoServer) GetTimeline(ctx context.Context, req *connect.Request[pb.G
 		photos, next, err = s.v.GetAlbumTimelinePage(
 			ctx,
 			albumID,
+			req.Msg.GetFromUnix(),
+			req.Msg.GetToUnix(),
+			int(req.Msg.GetPageSize()),
+			req.Msg.GetCursor(),
+		)
+	} else if placeID := req.Msg.GetPlaceId(); placeID != "" {
+		// Several places can come joined with commas.
+		photos, next, err = s.v.GetPlaceTimelinePage(
+			ctx,
+			strings.Split(placeID, ","),
 			req.Msg.GetFromUnix(),
 			req.Msg.GetToUnix(),
 			int(req.Msg.GetPageSize()),
@@ -340,7 +351,17 @@ func (s *PhotoServer) SetAIModel(ctx context.Context, req *connect.Request[pb.Se
 }
 
 func (s *PhotoServer) ListPlaces(ctx context.Context, req *connect.Request[pb.ListPlacesRequest]) (*connect.Response[pb.ListPlacesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("no implementado aún"))
+	release, lockErr := s.acquire()
+	if lockErr != nil {
+		return nil, lockErr
+	}
+	defer release()
+
+	places, err := s.v.ListPlaces(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&pb.ListPlacesResponse{Places: places}), nil
 }
 
 func (s *PhotoServer) SetPersonCover(ctx context.Context, req *connect.Request[pb.SetPersonCoverRequest]) (*connect.Response[pb.SetPersonCoverResponse], error) {
