@@ -18,8 +18,6 @@ The key never touches Tor's data folder: it goes through the control port.
 
 With `one_hop_enabled` (the default), Tor runs with `HiddenServiceSingleHopMode` and `HiddenServiceNonAnonymousMode`, no SOCKS port, and the service gets the `NonAnonymous` flag. The server reaches the network in one hop instead of three, which makes the connection much faster, but its IP is not hidden. The trade-off is explained in [docs/security.md](../../docs/security.md#one-hop-mode).
 
-## Identity
-
-`SignNonce` signs `"umbela-identify-v1" || nonce` with the onion key. The app calls it through `Identify` and checks the signature against the public key of the QR before sending the KEK.
+## Paired devices
 
 New paired devices are only read at start, so a running server must be restarted after `pair`.

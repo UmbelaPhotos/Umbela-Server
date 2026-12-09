@@ -214,18 +214,3 @@ func (c *Controller) LocalListener() net.Listener {
 func (c *Controller) OnionAddress() string {
 	return c.onionAddress
 }
-
-const identifyContext = "umbela-identify-v1"
-
-func (c *Controller) SignNonce(nonce []byte) ([]byte, error) {
-	if len(c.config.TorEd25519) == 0 {
-		return nil, errors.New("la clave privada Ed25519 de Tor no está inicializada")
-	}
-
-	privKey := ed25519.PrivateKey(c.config.TorEd25519)
-
-	msg := append([]byte(identifyContext), nonce...)
-	signature := ed25519.Sign(privKey, msg)
-
-	return signature, nil
-}

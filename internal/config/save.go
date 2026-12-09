@@ -22,5 +22,11 @@ func (c *Config) Save(KEK []byte) error {
 	defer crypto.CleanBytes(encryptedBytes)
 
 	configPath := filepath.Join(c.Vault.DataDir, "config.bin")
-	return os.WriteFile(configPath, encryptedBytes, 0600)
+	
+	// If something breaks
+	tmpPath := configPath + ".tmp"
+	if err := os.WriteFile(tmpPath, encryptedBytes, 0600); err != nil {
+		return err
+	}
+	return os.Rename(tmpPath, configPath)
 }

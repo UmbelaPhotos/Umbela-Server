@@ -4,7 +4,7 @@ package umbela.v1;
 option go_package = "umbela-server/internal/api/pb";
 
 service AuthService {
-  // Prueba la posesión de la clave Ed25519 del servidor (QR)[cite: 11]
+  // Prueba la posesión del secreto del servidor (QR)[cite: 11]
   rpc Identify(IdentifyRequest) returns (IdentifyResponse);
 
   // Entrega la KEK, desbloquea la RAM y genera el token de sesión[cite: 11]

@@ -19,6 +19,9 @@ type ServerConfig struct {
 	OneHopTor         bool     `json:"one_hop_enabled"`
 	TorEd25519        []byte   `json:"tor_ed25519,omitempty"`
 	AuthorizedClients []string `json:"authorized_clients,omitempty"`
+	IdentitySecret    []byte   `json:"identity_secret"`
+	TLSCert           []byte   `json:"tls_cert"`
+	TLSKey            []byte   `json:"tls_key"`
 	WorkerCount       int      `json:"worker_count"`
 }
 
@@ -49,6 +52,16 @@ func DefaultConfig(userPath string) (*Config, error) {
 		return nil, fmt.Errorf("creating DEK: %w", err)
 	}
 
+	identitySecret, err := crypto.RandomBytes(32)
+	if err != nil {
+		return nil, fmt.Errorf("creating identity secret: %w", err)
+	}
+
+	tlsCert, tlsKey, err := crypto.NewTLSCert()
+	if err != nil {
+		return nil, err
+	}
+
 	return &Config{
 		Vault: VaultConfig{
 			DEK:       DEK,
@@ -65,6 +78,10 @@ func DefaultConfig(userPath string) (*Config, error) {
 			OneHopTor:   true,
 			TorEd25519:  nil,
 			WorkerCount: 4,
+
+			IdentitySecret: identitySecret,
+			TLSCert:        tlsCert,
+			TLSKey:         tlsKey,
 		},
 	}, nil
 }

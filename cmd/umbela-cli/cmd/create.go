@@ -51,6 +51,7 @@ func CreateProfile(cmd *cobra.Command, args []string) error {
 	}
 
 	KEK := crypto.DeriveKEK(username, passwordBytes, salt)
+	defer crypto.CleanBytes(passwordBytes, confirmPasswordBytes, KEK, salt)
 
 	// Check if there is already a user with that username and password combination
 	_, err = vault.FindUserFolder(KEK)
@@ -67,6 +68,9 @@ func CreateProfile(cmd *cobra.Command, args []string) error {
 	userPath := filepath.Join(baseDir, folderName)
 
 	globalCfg, err := config.DefaultConfig(userPath)
+	if err != nil {
+		return err
+	}
 
 	userVault := vault.NewVault(userPath, &globalCfg.Vault)
 	if err = userVault.SetUp(); err != nil {
@@ -93,7 +97,6 @@ func CreateProfile(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	fmt.Println("User saved correctly")
-	crypto.CleanBytes(passwordBytes, confirmPasswordBytes, KEK, salt)
 	return nil
 }
 

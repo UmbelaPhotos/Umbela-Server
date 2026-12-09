@@ -9,7 +9,8 @@ import (
 
 	pb "umbela-server/internal/api/pb"
 	"umbela-server/internal/auth"
-	"umbela-server/internal/tor"
+	"umbela-server/internal/config"
+	"umbela-server/internal/crypto"
 	"umbela-server/internal/vault"
 )
 
@@ -17,30 +18,27 @@ type AuthServer struct {
 	v        *vault.Vault
 	sessions *auth.SessionStore
 	keyAgent *auth.KeyAgent
-	torCtrl  *tor.Controller
+	cfg      *config.ServerConfig
 }
 
-func NewAuthServer(v *vault.Vault, sessions *auth.SessionStore, keyAgent *auth.KeyAgent, torCtrl *tor.Controller) *AuthServer {
+func NewAuthServer(v *vault.Vault, sessions *auth.SessionStore, keyAgent *auth.KeyAgent, cfg *config.ServerConfig) *AuthServer {
 	return &AuthServer{
 		v:        v,
 		sessions: sessions,
 		keyAgent: keyAgent,
-		torCtrl:  torCtrl,
+		cfg:      cfg,
 	}
 }
 
 func (s *AuthServer) Identify(ctx context.Context, req *connect.Request[pb.IdentifyRequest]) (*connect.Response[pb.IdentifyResponse], error) {
 	nonce := req.Msg.GetNonce()
-	if len(nonce) == 0 {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("nonce vacío"))
+	if len(nonce) != 32 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("nonce inválido"))
 	}
 
-	sig, err := s.torCtrl.SignNonce(nonce)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
-	}
+	proof := crypto.IdentityProof(s.cfg.IdentitySecret, nonce, s.cfg.TLSCert)
 
-	return connect.NewResponse(&pb.IdentifyResponse{Signature: sig}), nil
+	return connect.NewResponse(&pb.IdentifyResponse{Signature: proof}), nil
 }
 
 func (s *AuthServer) Unlock(ctx context.Context, req *connect.Request[pb.UnlockRequest]) (*connect.Response[pb.UnlockResponse], error) {

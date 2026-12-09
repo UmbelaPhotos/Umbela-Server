@@ -15,7 +15,7 @@ The network API that the app uses, built with [Connect](https://connectrpc.com) 
 
 | RPC | Needs a session | What it does |
 |---|---|---|
-| `Identify` | No | Signs the app's nonce with the onion key, so the app knows it talks to the right server. |
+| `Identify` | No | Answers the app's nonce with an HMAC over it and the TLS certificate, so the app knows it talks to the right server. |
 | `Unlock` | No | Receives the KEK, opens the Vault and returns a session token valid for 24 hours. |
 | `GetStatus` | Yes | Tells if the Vault is unlocked. |
 | `Lock` | Yes | Closes the Vault and deletes every session. |
@@ -26,7 +26,7 @@ The images (`StreamThumbnail`, `StreamIntermediateImage`, `StreamFullImage`) are
 
 ## Transport
 
-The server speaks HTTP/1.1 and HTTP/2 without TLS (h2c). TLS is not needed inside an onion service: Tor already encrypts the connection end to end and authenticates the server by its address. The app uses HTTP/1.1, because its connection goes through a SOCKS5 tunnel.
+The server speaks HTTP/1.1 over TLS 1.3 and only accepts the hybrid post-quantum exchange `X25519MLKEM768` (`server/tls.go`). Tor already encrypts and authenticates the connection, but its key exchange is not post-quantum; see [security.md](../../docs/security.md#tls-inside-the-onion).
 
 Each handler calls `acquire` before using the Vault, so a `Lock` waits for the requests in progress.
 

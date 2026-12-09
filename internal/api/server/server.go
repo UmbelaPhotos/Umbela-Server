@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"net/http"
 	"os"
@@ -19,7 +20,7 @@ import (
 	"umbela-server/internal/vault"
 )
 
-// Run arranca el servidor HTTP/2, Tor y expone los RPCs
+// Run arranca el servidor HTTP, Tor y expone los RPCs
 func Run(ctx context.Context, cfg *config.ServerConfig, v *vault.Vault, torCtrl *tor.Controller) error {
 	// 1. Iniciar Almacenes en RAM
 	sessionStore := auth.NewSessionStore()
@@ -34,7 +35,7 @@ func Run(ctx context.Context, cfg *config.ServerConfig, v *vault.Vault, torCtrl 
 	)
 
 	// 3. Crear los Servidores (handlers) inyectando dependencias
-	authHandlerImpl := NewAuthServer(v, sessionStore, keyAgent, torCtrl)
+	authHandlerImpl := NewAuthServer(v, sessionStore, keyAgent, cfg)
 	photoHandlerImpl := NewPhotoServer(v, keyAgent)
 
 	// 4. Montar Enrutador (Mux)
@@ -46,10 +47,14 @@ func Run(ctx context.Context, cfg *config.ServerConfig, v *vault.Vault, torCtrl 
 	mux.Handle(authPath, authHandler)
 	mux.Handle(photoPath, photoHandler)
 
-	// 5. Configurar HTTP/2 nativo sin TLS (h2c)
+	// 5. HTTP/1.1 sobre TLS poscuántico
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)
-	protocols.SetUnencryptedHTTP2(true)
+
+	tlsCfg, err := tlsConfig(cfg)
+	if err != nil {
+		return err
+	}
 
 	httpServer := &http.Server{
 		Handler:   mux,
@@ -63,7 +68,7 @@ func Run(ctx context.Context, cfg *config.ServerConfig, v *vault.Vault, torCtrl 
 	defer torCtrl.Stop()
 
 	// Start with bine's listener
-	listener := torCtrl.LocalListener()
+	listener := tls.NewListener(torCtrl.LocalListener(), tlsCfg)
 	fmt.Printf("Tor service listening on: %s\n", torCtrl.OnionAddress())
 
 	// 8. Apagado Limpio y Destrucción de Claves

@@ -54,13 +54,17 @@ func Pair(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("new tor controller: %w", err)
 	}
 
+	if len(globalCfg.Server.IdentitySecret) != 32 {
+		return errors.New("this vault has no server identity: create it again")
+	}
+
 	key, err := torController.CreateOrRecoverKey()
 	if err != nil {
 		return fmt.Errorf("retrieving tor key: %w", err)
 	}
 
 	pubKey := key.PublicKey()
-	pkHex := base64.RawURLEncoding.EncodeToString(pubKey)
+	identity := base64.RawURLEncoding.EncodeToString(globalCfg.Server.IdentitySecret)
 	saltHex := base64.RawURLEncoding.EncodeToString(userSecrets.Salt)
 	onion := torutil.OnionServiceIDFromPublicKey(pubKey) + ".onion"
 
@@ -76,8 +80,8 @@ func Pair(cmd *cobra.Command, args []string) error {
 	clientPub := b32.EncodeToString(clientKey.PublicKey().Bytes())
 
 	pairURI := fmt.Sprintf(
-		"umbela://pair?onion=%s&port=%d&salt=%s&pk=%s&auth=%s",
-		onion, 80, saltHex, pkHex, clientPriv,
+		"umbela://pair?onion=%s&port=%d&salt=%s&id=%s&auth=%s",
+		onion, 80, saltHex, identity, clientPriv,
 	)
 
 	if !term.IsTerminal(int(os.Stdin.Fd())) {
