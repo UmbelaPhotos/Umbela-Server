@@ -19,14 +19,16 @@ type AuthServer struct {
 	sessions *auth.SessionStore
 	keyAgent *auth.KeyAgent
 	cfg      *config.ServerConfig
+	shutdown context.CancelFunc
 }
 
-func NewAuthServer(v *vault.Vault, sessions *auth.SessionStore, keyAgent *auth.KeyAgent, cfg *config.ServerConfig) *AuthServer {
+func NewAuthServer(v *vault.Vault, sessions *auth.SessionStore, keyAgent *auth.KeyAgent, cfg *config.ServerConfig, shutdown context.CancelFunc) *AuthServer {
 	return &AuthServer{
 		v:        v,
 		sessions: sessions,
 		keyAgent: keyAgent,
 		cfg:      cfg,
+		shutdown: shutdown,
 	}
 }
 
@@ -81,4 +83,10 @@ func (s *AuthServer) Lock(ctx context.Context, req *connect.Request[pb.LockReque
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	return connect.NewResponse(&pb.LockResponse{Success: true}), nil
+}
+
+func (s *AuthServer) Shutdown(ctx context.Context, req *connect.Request[pb.ShutdownRequest]) (*connect.Response[pb.ShutdownResponse], error) {
+	// Un segundo para que la respuesta salga por Tor antes de apagar
+	time.AfterFunc(time.Second, s.shutdown)
+	return connect.NewResponse(&pb.ShutdownResponse{}), nil
 }

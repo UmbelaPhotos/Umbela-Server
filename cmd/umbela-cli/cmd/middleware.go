@@ -61,7 +61,6 @@ func RequireAuth(next CommandRun) CommandRun {
         if err!=nil{
 			return err
 		}
-		fmt.Println(userFolder)
 
         fmt.Println("Logged in")
 

@@ -22,6 +22,10 @@ import (
 
 // Run arranca el servidor HTTP, Tor y expone los RPCs
 func Run(ctx context.Context, cfg *config.ServerConfig, v *vault.Vault, torCtrl *tor.Controller) error {
+	// El RPC Shutdown cancela este ctx
+	ctx, shutdown := context.WithCancel(ctx)
+	defer shutdown()
+
 	// 1. Iniciar Almacenes en RAM
 	sessionStore := auth.NewSessionStore()
 	keyAgent := auth.NewKeyAgent()
@@ -35,7 +39,7 @@ func Run(ctx context.Context, cfg *config.ServerConfig, v *vault.Vault, torCtrl 
 	)
 
 	// 3. Crear los Servidores (handlers) inyectando dependencias
-	authHandlerImpl := NewAuthServer(v, sessionStore, keyAgent, cfg)
+	authHandlerImpl := NewAuthServer(v, sessionStore, keyAgent, cfg, shutdown)
 	photoHandlerImpl := NewPhotoServer(v, keyAgent)
 
 	// 4. Montar Enrutador (Mux)

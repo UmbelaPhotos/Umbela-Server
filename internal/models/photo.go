@@ -25,6 +25,7 @@ type Photo struct {
 	Blurhash    string    `bun:"blurhash"`
 	CreatedAt   time.Time `bun:"created_at,nullzero,notnull,default:current_timestamp"`
 	Favorite    bool      `bun:"favorite,default:false"`
+	Deleted		bool	  `bun:"bool,default:false"`
 	// FacesScannedAt is the unix time when the face scan of this photo
 	// finished; 0 means the photo is still waiting to be scanned.
 	FacesScannedAt int64 `bun:"faces_scanned_at,notnull,default:0"`

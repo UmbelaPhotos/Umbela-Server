@@ -15,6 +15,9 @@ service AuthService {
 
   // Fuerza el bloqueo inmediato del Vault y destruye tokens en RAM
   rpc Lock(LockRequest) returns (LockResponse);
+
+  // Botón de pánico: apaga el servidor
+  rpc Shutdown(ShutdownRequest) returns (ShutdownResponse);
 }
 
 message IdentifyRequest {
@@ -42,3 +45,6 @@ message LockRequest {}
 message LockResponse {
   bool success = 1;
 }
+
+message ShutdownRequest {}
+message ShutdownResponse {}
