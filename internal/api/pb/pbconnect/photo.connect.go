@@ -57,6 +57,16 @@ const (
 	// PhotoServiceDeletePhotoProcedure is the fully-qualified name of the PhotoService's DeletePhoto
 	// RPC.
 	PhotoServiceDeletePhotoProcedure = "/umbela.v1.PhotoService/DeletePhoto"
+	// PhotoServiceListTrashProcedure is the fully-qualified name of the PhotoService's ListTrash RPC.
+	PhotoServiceListTrashProcedure = "/umbela.v1.PhotoService/ListTrash"
+	// PhotoServiceRestorePhotoProcedure is the fully-qualified name of the PhotoService's RestorePhoto
+	// RPC.
+	PhotoServiceRestorePhotoProcedure = "/umbela.v1.PhotoService/RestorePhoto"
+	// PhotoServiceDeletePhotoPermanentlyProcedure is the fully-qualified name of the PhotoService's
+	// DeletePhotoPermanently RPC.
+	PhotoServiceDeletePhotoPermanentlyProcedure = "/umbela.v1.PhotoService/DeletePhotoPermanently"
+	// PhotoServiceEmptyTrashProcedure is the fully-qualified name of the PhotoService's EmptyTrash RPC.
+	PhotoServiceEmptyTrashProcedure = "/umbela.v1.PhotoService/EmptyTrash"
 	// PhotoServiceAddPhotoToAlbumProcedure is the fully-qualified name of the PhotoService's
 	// AddPhotoToAlbum RPC.
 	PhotoServiceAddPhotoToAlbumProcedure = "/umbela.v1.PhotoService/AddPhotoToAlbum"
@@ -108,6 +118,10 @@ var (
 	photoServiceGetPhotoDetailsMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("GetPhotoDetails")
 	photoServiceToggleFavoriteMethodDescriptor          = photoServiceServiceDescriptor.Methods().ByName("ToggleFavorite")
 	photoServiceDeletePhotoMethodDescriptor             = photoServiceServiceDescriptor.Methods().ByName("DeletePhoto")
+	photoServiceListTrashMethodDescriptor               = photoServiceServiceDescriptor.Methods().ByName("ListTrash")
+	photoServiceRestorePhotoMethodDescriptor            = photoServiceServiceDescriptor.Methods().ByName("RestorePhoto")
+	photoServiceDeletePhotoPermanentlyMethodDescriptor  = photoServiceServiceDescriptor.Methods().ByName("DeletePhotoPermanently")
+	photoServiceEmptyTrashMethodDescriptor              = photoServiceServiceDescriptor.Methods().ByName("EmptyTrash")
 	photoServiceAddPhotoToAlbumMethodDescriptor         = photoServiceServiceDescriptor.Methods().ByName("AddPhotoToAlbum")
 	photoServiceListPeopleMethodDescriptor              = photoServiceServiceDescriptor.Methods().ByName("ListPeople")
 	photoServiceLabelPersonMethodDescriptor             = photoServiceServiceDescriptor.Methods().ByName("LabelPerson")
@@ -136,7 +150,13 @@ type PhotoServiceClient interface {
 	GetPhotoDetails(context.Context, *connect.Request[pb.GetPhotoDetailsRequest]) (*connect.Response[pb.GetPhotoDetailsResponse], error)
 	// Acciones sobre fotos (Pantalla 7 - Visor)
 	ToggleFavorite(context.Context, *connect.Request[pb.ToggleFavoriteRequest]) (*connect.Response[pb.ToggleFavoriteResponse], error)
+	// Sends the photo to the trash; nothing is erased.
 	DeletePhoto(context.Context, *connect.Request[pb.DeletePhotoRequest]) (*connect.Response[pb.DeletePhotoResponse], error)
+	ListTrash(context.Context, *connect.Request[pb.ListTrashRequest]) (*connect.Response[pb.ListTrashResponse], error)
+	RestorePhoto(context.Context, *connect.Request[pb.RestorePhotoRequest]) (*connect.Response[pb.RestorePhotoResponse], error)
+	// Erases a photo that is in the trash for good.
+	DeletePhotoPermanently(context.Context, *connect.Request[pb.DeletePhotoPermanentlyRequest]) (*connect.Response[pb.DeletePhotoPermanentlyResponse], error)
+	EmptyTrash(context.Context, *connect.Request[pb.EmptyTrashRequest]) (*connect.Response[pb.EmptyTrashResponse], error)
 	AddPhotoToAlbum(context.Context, *connect.Request[pb.AddPhotoToAlbumRequest]) (*connect.Response[pb.AddPhotoToAlbumResponse], error)
 	ListPeople(context.Context, *connect.Request[pb.ListPeopleRequest]) (*connect.Response[pb.ListPeopleResponse], error)
 	LabelPerson(context.Context, *connect.Request[pb.LabelPersonRequest]) (*connect.Response[pb.LabelPersonResponse], error)
@@ -211,6 +231,30 @@ func NewPhotoServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+PhotoServiceDeletePhotoProcedure,
 			connect.WithSchema(photoServiceDeletePhotoMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
+		listTrash: connect.NewClient[pb.ListTrashRequest, pb.ListTrashResponse](
+			httpClient,
+			baseURL+PhotoServiceListTrashProcedure,
+			connect.WithSchema(photoServiceListTrashMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
+		restorePhoto: connect.NewClient[pb.RestorePhotoRequest, pb.RestorePhotoResponse](
+			httpClient,
+			baseURL+PhotoServiceRestorePhotoProcedure,
+			connect.WithSchema(photoServiceRestorePhotoMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
+		deletePhotoPermanently: connect.NewClient[pb.DeletePhotoPermanentlyRequest, pb.DeletePhotoPermanentlyResponse](
+			httpClient,
+			baseURL+PhotoServiceDeletePhotoPermanentlyProcedure,
+			connect.WithSchema(photoServiceDeletePhotoPermanentlyMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
+		emptyTrash: connect.NewClient[pb.EmptyTrashRequest, pb.EmptyTrashResponse](
+			httpClient,
+			baseURL+PhotoServiceEmptyTrashProcedure,
+			connect.WithSchema(photoServiceEmptyTrashMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		addPhotoToAlbum: connect.NewClient[pb.AddPhotoToAlbumRequest, pb.AddPhotoToAlbumResponse](
@@ -310,6 +354,10 @@ type photoServiceClient struct {
 	getPhotoDetails         *connect.Client[pb.GetPhotoDetailsRequest, pb.GetPhotoDetailsResponse]
 	toggleFavorite          *connect.Client[pb.ToggleFavoriteRequest, pb.ToggleFavoriteResponse]
 	deletePhoto             *connect.Client[pb.DeletePhotoRequest, pb.DeletePhotoResponse]
+	listTrash               *connect.Client[pb.ListTrashRequest, pb.ListTrashResponse]
+	restorePhoto            *connect.Client[pb.RestorePhotoRequest, pb.RestorePhotoResponse]
+	deletePhotoPermanently  *connect.Client[pb.DeletePhotoPermanentlyRequest, pb.DeletePhotoPermanentlyResponse]
+	emptyTrash              *connect.Client[pb.EmptyTrashRequest, pb.EmptyTrashResponse]
 	addPhotoToAlbum         *connect.Client[pb.AddPhotoToAlbumRequest, pb.AddPhotoToAlbumResponse]
 	listPeople              *connect.Client[pb.ListPeopleRequest, pb.ListPeopleResponse]
 	labelPerson             *connect.Client[pb.LabelPersonRequest, pb.LabelPersonResponse]
@@ -364,6 +412,26 @@ func (c *photoServiceClient) ToggleFavorite(ctx context.Context, req *connect.Re
 // DeletePhoto calls umbela.v1.PhotoService.DeletePhoto.
 func (c *photoServiceClient) DeletePhoto(ctx context.Context, req *connect.Request[pb.DeletePhotoRequest]) (*connect.Response[pb.DeletePhotoResponse], error) {
 	return c.deletePhoto.CallUnary(ctx, req)
+}
+
+// ListTrash calls umbela.v1.PhotoService.ListTrash.
+func (c *photoServiceClient) ListTrash(ctx context.Context, req *connect.Request[pb.ListTrashRequest]) (*connect.Response[pb.ListTrashResponse], error) {
+	return c.listTrash.CallUnary(ctx, req)
+}
+
+// RestorePhoto calls umbela.v1.PhotoService.RestorePhoto.
+func (c *photoServiceClient) RestorePhoto(ctx context.Context, req *connect.Request[pb.RestorePhotoRequest]) (*connect.Response[pb.RestorePhotoResponse], error) {
+	return c.restorePhoto.CallUnary(ctx, req)
+}
+
+// DeletePhotoPermanently calls umbela.v1.PhotoService.DeletePhotoPermanently.
+func (c *photoServiceClient) DeletePhotoPermanently(ctx context.Context, req *connect.Request[pb.DeletePhotoPermanentlyRequest]) (*connect.Response[pb.DeletePhotoPermanentlyResponse], error) {
+	return c.deletePhotoPermanently.CallUnary(ctx, req)
+}
+
+// EmptyTrash calls umbela.v1.PhotoService.EmptyTrash.
+func (c *photoServiceClient) EmptyTrash(ctx context.Context, req *connect.Request[pb.EmptyTrashRequest]) (*connect.Response[pb.EmptyTrashResponse], error) {
+	return c.emptyTrash.CallUnary(ctx, req)
 }
 
 // AddPhotoToAlbum calls umbela.v1.PhotoService.AddPhotoToAlbum.
@@ -448,7 +516,13 @@ type PhotoServiceHandler interface {
 	GetPhotoDetails(context.Context, *connect.Request[pb.GetPhotoDetailsRequest]) (*connect.Response[pb.GetPhotoDetailsResponse], error)
 	// Acciones sobre fotos (Pantalla 7 - Visor)
 	ToggleFavorite(context.Context, *connect.Request[pb.ToggleFavoriteRequest]) (*connect.Response[pb.ToggleFavoriteResponse], error)
+	// Sends the photo to the trash; nothing is erased.
 	DeletePhoto(context.Context, *connect.Request[pb.DeletePhotoRequest]) (*connect.Response[pb.DeletePhotoResponse], error)
+	ListTrash(context.Context, *connect.Request[pb.ListTrashRequest]) (*connect.Response[pb.ListTrashResponse], error)
+	RestorePhoto(context.Context, *connect.Request[pb.RestorePhotoRequest]) (*connect.Response[pb.RestorePhotoResponse], error)
+	// Erases a photo that is in the trash for good.
+	DeletePhotoPermanently(context.Context, *connect.Request[pb.DeletePhotoPermanentlyRequest]) (*connect.Response[pb.DeletePhotoPermanentlyResponse], error)
+	EmptyTrash(context.Context, *connect.Request[pb.EmptyTrashRequest]) (*connect.Response[pb.EmptyTrashResponse], error)
 	AddPhotoToAlbum(context.Context, *connect.Request[pb.AddPhotoToAlbumRequest]) (*connect.Response[pb.AddPhotoToAlbumResponse], error)
 	ListPeople(context.Context, *connect.Request[pb.ListPeopleRequest]) (*connect.Response[pb.ListPeopleResponse], error)
 	LabelPerson(context.Context, *connect.Request[pb.LabelPersonRequest]) (*connect.Response[pb.LabelPersonResponse], error)
@@ -519,6 +593,30 @@ func NewPhotoServiceHandler(svc PhotoServiceHandler, opts ...connect.HandlerOpti
 		PhotoServiceDeletePhotoProcedure,
 		svc.DeletePhoto,
 		connect.WithSchema(photoServiceDeletePhotoMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
+	photoServiceListTrashHandler := connect.NewUnaryHandler(
+		PhotoServiceListTrashProcedure,
+		svc.ListTrash,
+		connect.WithSchema(photoServiceListTrashMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
+	photoServiceRestorePhotoHandler := connect.NewUnaryHandler(
+		PhotoServiceRestorePhotoProcedure,
+		svc.RestorePhoto,
+		connect.WithSchema(photoServiceRestorePhotoMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
+	photoServiceDeletePhotoPermanentlyHandler := connect.NewUnaryHandler(
+		PhotoServiceDeletePhotoPermanentlyProcedure,
+		svc.DeletePhotoPermanently,
+		connect.WithSchema(photoServiceDeletePhotoPermanentlyMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
+	photoServiceEmptyTrashHandler := connect.NewUnaryHandler(
+		PhotoServiceEmptyTrashProcedure,
+		svc.EmptyTrash,
+		connect.WithSchema(photoServiceEmptyTrashMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	photoServiceAddPhotoToAlbumHandler := connect.NewUnaryHandler(
@@ -623,6 +721,14 @@ func NewPhotoServiceHandler(svc PhotoServiceHandler, opts ...connect.HandlerOpti
 			photoServiceToggleFavoriteHandler.ServeHTTP(w, r)
 		case PhotoServiceDeletePhotoProcedure:
 			photoServiceDeletePhotoHandler.ServeHTTP(w, r)
+		case PhotoServiceListTrashProcedure:
+			photoServiceListTrashHandler.ServeHTTP(w, r)
+		case PhotoServiceRestorePhotoProcedure:
+			photoServiceRestorePhotoHandler.ServeHTTP(w, r)
+		case PhotoServiceDeletePhotoPermanentlyProcedure:
+			photoServiceDeletePhotoPermanentlyHandler.ServeHTTP(w, r)
+		case PhotoServiceEmptyTrashProcedure:
+			photoServiceEmptyTrashHandler.ServeHTTP(w, r)
 		case PhotoServiceAddPhotoToAlbumProcedure:
 			photoServiceAddPhotoToAlbumHandler.ServeHTTP(w, r)
 		case PhotoServiceListPeopleProcedure:
@@ -690,6 +796,22 @@ func (UnimplementedPhotoServiceHandler) ToggleFavorite(context.Context, *connect
 
 func (UnimplementedPhotoServiceHandler) DeletePhoto(context.Context, *connect.Request[pb.DeletePhotoRequest]) (*connect.Response[pb.DeletePhotoResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.PhotoService.DeletePhoto is not implemented"))
+}
+
+func (UnimplementedPhotoServiceHandler) ListTrash(context.Context, *connect.Request[pb.ListTrashRequest]) (*connect.Response[pb.ListTrashResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.PhotoService.ListTrash is not implemented"))
+}
+
+func (UnimplementedPhotoServiceHandler) RestorePhoto(context.Context, *connect.Request[pb.RestorePhotoRequest]) (*connect.Response[pb.RestorePhotoResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.PhotoService.RestorePhoto is not implemented"))
+}
+
+func (UnimplementedPhotoServiceHandler) DeletePhotoPermanently(context.Context, *connect.Request[pb.DeletePhotoPermanentlyRequest]) (*connect.Response[pb.DeletePhotoPermanentlyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.PhotoService.DeletePhotoPermanently is not implemented"))
+}
+
+func (UnimplementedPhotoServiceHandler) EmptyTrash(context.Context, *connect.Request[pb.EmptyTrashRequest]) (*connect.Response[pb.EmptyTrashResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.PhotoService.EmptyTrash is not implemented"))
 }
 
 func (UnimplementedPhotoServiceHandler) AddPhotoToAlbum(context.Context, *connect.Request[pb.AddPhotoToAlbumRequest]) (*connect.Response[pb.AddPhotoToAlbumResponse], error) {

@@ -7,27 +7,27 @@ import (
 	"path/filepath"
 	"umbela-server/internal/crypto"
 )
-
-func Read(dataDir string, KEK []byte) (*Config, error) {
-	configPath := filepath.Join(dataDir, "config.bin")
+func readHelper[T any](dataDir string, name string, KEK []byte) (*T, error) {
+	configPath := filepath.Join(dataDir, name)
 	fileBytes, err := os.ReadFile(configPath)
 	if err != nil {
-		return nil, fmt.Errorf("reading config file: %w", err)
+		return nil, fmt.Errorf("reading %s: %w", name, err)
 	}
 
 	if len(fileBytes) < 12 {
-		return nil, fmt.Errorf("unsufficient number of bytes")
+		return nil, fmt.Errorf("insufficient number of bytes in %s", name)
 	}
+
 	decryptedBytes, err := crypto.DecryptGCM(fileBytes, KEK)
 	if err != nil {
-		return nil, fmt.Errorf("decrypting config file: %w", err)
+		return nil, fmt.Errorf("decrypting %s: %w", name, err)
 	}
 	defer crypto.CleanBytes(decryptedBytes)
 
-	c:=&Config{}
-	err = json.Unmarshal(decryptedBytes, c)
-	if err != nil {
-		return nil, fmt.Errorf("config file json unmarshal: %w", err)
+	var cfg T
+	if err := json.Unmarshal(decryptedBytes, &cfg); err != nil {
+		return nil, fmt.Errorf("%s json unmarshal: %w", name, err)
 	}
-	return c, nil
+
+	return &cfg, nil
 }

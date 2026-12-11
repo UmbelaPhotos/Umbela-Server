@@ -200,6 +200,70 @@ func (s *PhotoServer) DeletePhoto(ctx context.Context, req *connect.Request[pb.D
 	return connect.NewResponse(&pb.DeletePhotoResponse{Success: true}), nil
 }
 
+func (s *PhotoServer) ListTrash(ctx context.Context, req *connect.Request[pb.ListTrashRequest]) (*connect.Response[pb.ListTrashResponse], error) {
+	release, lockErr := s.acquire()
+	if lockErr != nil {
+		return nil, lockErr
+	}
+	defer release()
+
+	photos, err := s.v.ListTrash(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&pb.ListTrashResponse{Photos: photos}), nil
+}
+
+func (s *PhotoServer) RestorePhoto(ctx context.Context, req *connect.Request[pb.RestorePhotoRequest]) (*connect.Response[pb.RestorePhotoResponse], error) {
+	release, lockErr := s.acquire()
+	if lockErr != nil {
+		return nil, lockErr
+	}
+	defer release()
+
+	if err := s.v.RestorePhoto(ctx, req.Msg.GetPhotoId()); err != nil {
+		return nil, trashError(err)
+	}
+	return connect.NewResponse(&pb.RestorePhotoResponse{Success: true}), nil
+}
+
+func (s *PhotoServer) DeletePhotoPermanently(ctx context.Context, req *connect.Request[pb.DeletePhotoPermanentlyRequest]) (*connect.Response[pb.DeletePhotoPermanentlyResponse], error) {
+	release, lockErr := s.acquire()
+	if lockErr != nil {
+		return nil, lockErr
+	}
+	defer release()
+
+	if err := s.v.DeletePhotoPermanently(ctx, req.Msg.GetPhotoId()); err != nil {
+		return nil, trashError(err)
+	}
+	return connect.NewResponse(&pb.DeletePhotoPermanentlyResponse{Success: true}), nil
+}
+
+func (s *PhotoServer) EmptyTrash(ctx context.Context, req *connect.Request[pb.EmptyTrashRequest]) (*connect.Response[pb.EmptyTrashResponse], error) {
+	release, lockErr := s.acquire()
+	if lockErr != nil {
+		return nil, lockErr
+	}
+	defer release()
+
+	n, err := s.v.EmptyTrash(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&pb.EmptyTrashResponse{Deleted: int32(n)}), nil
+}
+
+func trashError(err error) error {
+	switch {
+	case errors.Is(err, vault.ErrPhotoNotFound):
+		return connect.NewError(connect.CodeNotFound, err)
+	case errors.Is(err, vault.ErrPhotoNotInTrash):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	return connect.NewError(connect.CodeInternal, err)
+}
+
 func (s *PhotoServer) AddPhotoToAlbum(ctx context.Context, req *connect.Request[pb.AddPhotoToAlbumRequest]) (*connect.Response[pb.AddPhotoToAlbumResponse], error) {
 	release, lockErr := s.acquire()
 	if lockErr != nil {

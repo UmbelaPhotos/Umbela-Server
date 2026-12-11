@@ -7,12 +7,10 @@ import (
 	"umbela-server/internal/crypto"
 )
 
-type Config struct {
-	Server ServerConfig `json:"server"`
-	Vault  VaultConfig  `json:"vault"`
-}
+const serverConfigName = "server.bin"
 
 type ServerConfig struct {
+	DataDir			  string   `json:"data_dir"`
 	APIPort           int      `json:"api_port"`
 	TorPort           int      `json:"tor_port"`
 	TorEnabled        bool     `json:"tor_enabled"`
@@ -25,19 +23,9 @@ type ServerConfig struct {
 	WorkerCount       int      `json:"worker_count"`
 }
 
-type VaultConfig struct {
-	DEK         []byte `json:"encrypted_dek"`
-	DataDir     string `json:"data_dir"`
-	ImageDir    string `json:"image_dir"`
-	ThumbsDir   string `json:"thumbs_dir"`
-	IntersDir	string `json:"inters_dir"`
-	DBPath      string `json:"db_path"`
-	ThumbWidth  int    `json:"thumb_width"`
-	ThumbHeight int    `json:"thumb_height"`
-}
 
 // DefaultConfig returns the configuration with the user home paths.
-func DefaultConfig(userPath string) (*Config, error) {
+func DefaultServerConfig(userPath string) (*ServerConfig, error) {
 	if err := os.MkdirAll(userPath, 0700); err != nil {
 		return nil, fmt.Errorf("creating user dir: %w", err)
 	}
@@ -45,11 +33,6 @@ func DefaultConfig(userPath string) (*Config, error) {
 	info, err := os.Stat(userPath)
 	if err != nil || !info.IsDir() {
 		return nil, fmt.Errorf("path: %s exists but is not valid", userPath)
-	}
-
-	DEK, err := crypto.RandomBytes(32)
-	if err != nil {
-		return nil, fmt.Errorf("creating DEK: %w", err)
 	}
 
 	identitySecret, err := crypto.RandomBytes(32)
@@ -62,16 +45,8 @@ func DefaultConfig(userPath string) (*Config, error) {
 		return nil, err
 	}
 
-	return &Config{
-		Vault: VaultConfig{
-			DEK:       DEK,
-			DataDir:   userPath,
-			ImageDir:  filepath.Join(userPath, "images"),
-			ThumbsDir: filepath.Join(userPath, "thumbs"),
-			IntersDir: filepath.Join(userPath, "inters"),
-			DBPath:    filepath.Join(userPath, "umbela.db"),
-		},
-		Server: ServerConfig{
+	return &ServerConfig{
+			DataDir:	 userPath,
 			APIPort:     41110,
 			TorPort:     41111,
 			TorEnabled:  true,
@@ -82,6 +57,14 @@ func DefaultConfig(userPath string) (*Config, error) {
 			IdentitySecret: identitySecret,
 			TLSCert:        tlsCert,
 			TLSKey:         tlsKey,
-		},
 	}, nil
+}
+
+func (s *ServerConfig) Save(KEK []byte) error {
+	path := filepath.Join(s.DataDir, serverConfigName)
+	return saveEncrypted(path, s, KEK)
+}
+
+func LoadServerConfig(dataDir string, KEK []byte) (*ServerConfig, error) {
+	return readHelper[ServerConfig](dataDir, serverConfigName, KEK)
 }

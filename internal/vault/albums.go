@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"strings"
+	"time"
 
 	pb "umbela-server/internal/api/pb"
 	"umbela-server/internal/models"
@@ -54,18 +55,57 @@ func (v *Vault) AddPhotoToAlbum(ctx context.Context, photoID, albumID string) er
 		}
 		return err
 	}
-	if _, err := photos.GetByID(ctx, photoID); err != nil {
+	photo, err := photos.GetByID(ctx, photoID)
+	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrPhotoNotFound
 		}
 		return err
 	}
+	if photo.DeletedAt != 0 {
+		return ErrPhotoNotFound
+	}
 	return albums.AddPhoto(ctx, albumID, photoID)
 }
 
-// DeletePhoto removes the photo from the database and its encrypted original
-// intermediate and thumbnail from disk.
+// DeletePhoto sends the photo to the trash. Nothing is erased: it can be
+// restored until it is deleted for good.
 func (v *Vault) DeletePhoto(ctx context.Context, photoID string) error {
+	err := storage.NewPhotoRepository(v.db).MoveToTrash(ctx, photoID, time.Now().Unix())
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrPhotoNotFound
+	}
+	return err
+}
+
+// RestorePhoto takes the photo out of the trash.
+func (v *Vault) RestorePhoto(ctx context.Context, photoID string) error {
+	err := storage.NewPhotoRepository(v.db).Restore(ctx, photoID)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return ErrPhotoNotFound
+	case errors.Is(err, storage.ErrNotInTrash):
+		return ErrPhotoNotInTrash
+	}
+	return err
+}
+
+// ListTrash returns the photos in the trash, the most recently deleted first.
+func (v *Vault) ListTrash(ctx context.Context) ([]*pb.TrashedPhoto, error) {
+	rows, err := storage.NewPhotoRepository(v.db).ListTrash(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*pb.TrashedPhoto, 0, len(rows))
+	for _, p := range rows {
+		out = append(out, &pb.TrashedPhoto{Photo: photoSummary(p), DeletedAtUnix: p.DeletedAt})
+	}
+	return out, nil
+}
+
+// DeletePhotoPermanently erases a photo that is in the trash: its row, and its
+// encrypted original, intermediate and thumbnail from disk.
+func (v *Vault) DeletePhotoPermanently(ctx context.Context, photoID string) error {
 	photos := storage.NewPhotoRepository(v.db)
 
 	photo, err := photos.GetByID(ctx, photoID)
@@ -75,7 +115,28 @@ func (v *Vault) DeletePhoto(ctx context.Context, photoID string) error {
 		}
 		return err
 	}
-	if err := photos.Delete(ctx, photoID); err != nil {
+	if photo.DeletedAt == 0 {
+		return ErrPhotoNotInTrash
+	}
+	return v.erase(ctx, photo)
+}
+
+// EmptyTrash erases every photo in the trash and returns how many there were.
+func (v *Vault) EmptyTrash(ctx context.Context) (int, error) {
+	rows, err := storage.NewPhotoRepository(v.db).ListTrash(ctx)
+	if err != nil {
+		return 0, err
+	}
+	for i, p := range rows {
+		if err := v.erase(ctx, p); err != nil {
+			return i, err
+		}
+	}
+	return len(rows), nil
+}
+
+func (v *Vault) erase(ctx context.Context, photo *models.Photo) error {
+	if err := storage.NewPhotoRepository(v.db).Delete(ctx, photo.ID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrPhotoNotFound
 		}

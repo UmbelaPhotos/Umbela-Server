@@ -44,17 +44,17 @@ func Pair(cmd *cobra.Command, args []string) error {
 		crypto.CleanBytes(userSecrets.KEK)
 	}()
 
-	globalCfg, err := config.Read(userSecrets.VaultPath, userSecrets.KEK)
-	if err != nil {
-		return fmt.Errorf("reading configuration: %w", err)
+	serverCfg, err :=config.LoadServerConfig(userSecrets.VaultPath, userSecrets.KEK)
+	if err != nil{
+		return fmt.Errorf("reading server configuration: %w", err)
 	}
 
-	torController, err := tor.NewController(&globalCfg.Server)
+	torController, err := tor.NewController(serverCfg)
 	if err != nil {
 		return fmt.Errorf("new tor controller: %w", err)
 	}
 
-	if len(globalCfg.Server.IdentitySecret) != 32 {
+	if len(serverCfg.IdentitySecret) != 32 {
 		return errors.New("this vault has no server identity: create it again")
 	}
 
@@ -64,7 +64,7 @@ func Pair(cmd *cobra.Command, args []string) error {
 	}
 
 	pubKey := key.PublicKey()
-	identity := base64.RawURLEncoding.EncodeToString(globalCfg.Server.IdentitySecret)
+	identity := base64.RawURLEncoding.EncodeToString(serverCfg.IdentitySecret)
 	saltHex := base64.RawURLEncoding.EncodeToString(userSecrets.Salt)
 	onion := torutil.OnionServiceIDFromPublicKey(pubKey) + ".onion"
 
@@ -121,8 +121,8 @@ func Pair(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
-	globalCfg.Server.AuthorizedClients = append(globalCfg.Server.AuthorizedClients, clientPub)
-	if err := globalCfg.Save(userSecrets.KEK); err != nil {
+	serverCfg.AuthorizedClients = append(serverCfg.AuthorizedClients, clientPub)
+	if err := serverCfg.Save(userSecrets.KEK); err != nil {
 		return fmt.Errorf("saving authorized client: %w", err)
 	}
 	fmt.Println("Device authorized. Restart the server for the change to take effect.")

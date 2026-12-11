@@ -98,6 +98,58 @@ func (r *PhotoRepository) ListPaginated(ctx context.Context, limit int64, offset
 	return photos, total, nil
 }
 
+// ErrNotInTrash is returned when a photo has to be in the trash and is not.
+var ErrNotInTrash = errors.New("the photo is not in the trash")
+
+// MoveToTrash marks a photo as deleted at the given unix time. Its files and
+// its links to albums and people stay, so it can be restored. It returns
+// sql.ErrNoRows when the photo does not exist or is already in the trash.
+func (r *PhotoRepository) MoveToTrash(ctx context.Context, id string, at int64) error {
+	res, err := r.db.NewUpdate().Model((*models.Photo)(nil)).
+		Set("deleted_at = ?", at).
+		Where("id = ?", id).Where("deleted_at IS NULL").
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("moving photo %s to the trash: %w", id, err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+// Restore takes a photo out of the trash. It returns ErrNotInTrash when the
+// photo is not there and sql.ErrNoRows when it does not exist.
+func (r *PhotoRepository) Restore(ctx context.Context, id string) error {
+	res, err := r.db.NewUpdate().Model((*models.Photo)(nil)).
+		Set("deleted_at = NULL").
+		Where("id = ?", id).Where("deleted_at IS NOT NULL").
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("restoring photo %s: %w", id, err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		if _, err := r.GetByID(ctx, id); err != nil {
+			return sql.ErrNoRows
+		}
+		return ErrNotInTrash
+	}
+	return nil
+}
+
+// ListTrash returns the photos in the trash, the most recently deleted first.
+func (r *PhotoRepository) ListTrash(ctx context.Context) ([]*models.Photo, error) {
+	var photos []*models.Photo
+	err := r.db.NewSelect().Model(&photos).
+		Where("p.deleted_at IS NOT NULL").
+		Order("deleted_at DESC", "id DESC").
+		Scan(ctx)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("listing the trash: %w", err)
+	}
+	return photos, nil
+}
+
 // Delete a photo from the DB by its ID, together with its album memberships.
 // An album or person that used the photo as cover is left without cover.
 // NOTE: It doesnt delete the file; that is responsability of the caller.

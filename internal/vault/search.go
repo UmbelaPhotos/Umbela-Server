@@ -48,7 +48,7 @@ func (v *Vault) SearchPhotos(ctx context.Context, query string, personIDs []stri
 		ids[i] = h.PhotoID
 	}
 	var photos []*models.Photo
-	if err := v.db.NewSelect().Model(&photos).Where("id IN (?)", bun.In(ids)).Scan(ctx); err != nil {
+	if err := v.db.NewSelect().Model(&photos).Where("id IN (?)", bun.In(ids)).Where("deleted_at IS NULL").Scan(ctx); err != nil {
 		return nil, fmt.Errorf("reading found photos: %w", err)
 	}
 	byID := make(map[string]*models.Photo, len(photos))

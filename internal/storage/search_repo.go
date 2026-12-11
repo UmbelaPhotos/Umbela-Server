@@ -27,6 +27,7 @@ func (r *SearchRepository) PendingPhotos(ctx context.Context, modelHash string, 
 		Model(&photos).
 		Column("id", "file_path").
 		Where("NOT EXISTS (SELECT 1 FROM photo_vectors pv WHERE pv.photo_id = p.id AND pv.model_hash = ?)", modelHash).
+		Where("deleted_at IS NULL").
 		OrderExpr("created_at, id").
 		Limit(int64(limit)).
 		Scan(ctx)

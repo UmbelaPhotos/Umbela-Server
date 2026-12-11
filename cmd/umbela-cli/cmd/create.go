@@ -67,12 +67,18 @@ func CreateProfile(cmd *cobra.Command, args []string) error {
 
 	userPath := filepath.Join(baseDir, folderName)
 
-	globalCfg, err := config.DefaultConfig(userPath)
-	if err != nil {
+	vaultCfg, err := config.DefaultVaultConfig(userPath)
+	if err!=nil{
 		return err
 	}
 
-	userVault := vault.NewVault(userPath, &globalCfg.Vault)
+	serverCfg, err := config.DefaultServerConfig(userPath)
+	if err!=nil{
+		return err
+	}
+
+
+	userVault := vault.NewVault(userPath, vaultCfg)
 	if err = userVault.SetUp(); err != nil {
 		userVault.ShutDown()
 		return err
@@ -83,7 +89,7 @@ func CreateProfile(cmd *cobra.Command, args []string) error {
 		}
 	}()
 
-	torController, err := tor.NewController(&globalCfg.Server)
+	torController, err := tor.NewController(serverCfg)
 	if err != nil {
 		return err
 	}
@@ -92,10 +98,16 @@ func CreateProfile(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	err = globalCfg.Save(KEK)
-	if err != nil {
+	err = vaultCfg.Save(KEK)
+	if err != nil{
 		return err
 	}
+
+	err = serverCfg.Save(KEK)
+	if err!=nil{
+		return err
+	}
+
 	fmt.Println("User saved correctly")
 	return nil
 }

@@ -25,7 +25,10 @@ type Photo struct {
 	Blurhash    string    `bun:"blurhash"`
 	CreatedAt   time.Time `bun:"created_at,nullzero,notnull,default:current_timestamp"`
 	Favorite    bool      `bun:"favorite,default:false"`
-	Deleted		bool	  `bun:"bool,default:false"`
+	// DeletedAt is the unix time the photo went to the trash; 0 (NULL) when it
+	// is not there. Trashed photos are hidden everywhere, but their files and
+	// links stay until they are deleted for good.
+	DeletedAt int64 `bun:"deleted_at,nullzero"`
 	// FacesScannedAt is the unix time when the face scan of this photo
 	// finished; 0 means the photo is still waiting to be scanned.
 	FacesScannedAt int64 `bun:"faces_scanned_at,notnull,default:0"`

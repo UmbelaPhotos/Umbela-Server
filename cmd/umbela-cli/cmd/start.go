@@ -111,34 +111,21 @@ func runDaemon(cmd *cobra.Command) error {
 	}
 	defer daemon.Release(vaultPath)
 
-	// SIGTERM cancels ctx too, so a stop during the Tor start also cleans up.
 	ctx, cancel := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	// The stop file is how "stop" reaches us on Windows.
 	go daemon.WatchStop(vaultPath, ctx.Done(), cancel)
 
-	globalCfg, err := config.Read(vaultPath, kek)
+	serverCfg, err := config.LoadServerConfig(vaultPath, kek)
 	if err != nil {
 		return fmt.Errorf("reading config file: %w", err)
 	}
 
-	torController, err := tor.NewController(&globalCfg.Server)
+	torController, err := tor.NewController(serverCfg)
 	if err != nil {
 		return fmt.Errorf("creating new tor controller: %w", err)
 	}
 
-	userVault := vault.NewVault(vaultPath, &globalCfg.Vault)
-	if err = userVault.SetUp(); err != nil {
-		userVault.ShutDown()
-		return err
-	}
-	defer func() {
-		if err := userVault.ShutDown(); err != nil {
-			fmt.Printf("closing vault: %v\n", err)
-		}
-	}()
-
-	return server.Run(ctx, &globalCfg.Server, userVault, torController)
+	return server.Run(ctx, serverCfg, torController)
 }
 
 func init() {

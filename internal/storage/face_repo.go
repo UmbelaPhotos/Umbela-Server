@@ -66,7 +66,7 @@ func (r *FaceRepository) PendingPhotos(ctx context.Context, limit int) ([]*model
 	err := r.db.NewSelect().
 		Model(&photos).
 		Column("id", "file_path").
-		Where("faces_scanned_at = 0").
+		Where("faces_scanned_at = 0").Where("deleted_at IS NULL").
 		OrderExpr("created_at, id").
 		Limit(int64(limit)).
 		Scan(ctx)
@@ -78,7 +78,7 @@ func (r *FaceRepository) PendingPhotos(ctx context.Context, limit int) ([]*model
 
 // CountPending returns how many photos are waiting for a face scan.
 func (r *FaceRepository) CountPending(ctx context.Context) (int, error) {
-	n, err := r.db.NewSelect().Model((*models.Photo)(nil)).Where("faces_scanned_at = 0").Count(ctx)
+	n, err := r.db.NewSelect().Model((*models.Photo)(nil)).Where("faces_scanned_at = 0").Where("deleted_at IS NULL").Count(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("counting photos pending a face scan: %w", err)
 	}
@@ -204,9 +204,10 @@ func personSelect(db *bun.DB) *bun.SelectQuery {
 	return db.NewSelect().
 		TableExpr("faces AS f").
 		ColumnExpr("f.id AS id, COALESCE(f.person_name, '') AS name").
-		ColumnExpr("(SELECT COUNT(DISTINCT pf.photo_id) FROM photo_faces pf WHERE pf.face_id = f.id) AS photo_count").
-		ColumnExpr(`COALESCE(NULLIF(f.cover_photo_id, ''), (
-			SELECT pf.photo_id FROM photo_faces pf WHERE pf.face_id = f.id
+		ColumnExpr("(SELECT COUNT(DISTINCT pf.photo_id) FROM photo_faces pf JOIN photos p ON p.id = pf.photo_id WHERE pf.face_id = f.id AND p.deleted_at IS NULL) AS photo_count").
+		ColumnExpr(`COALESCE((SELECT c.id FROM photos c WHERE c.id = NULLIF(f.cover_photo_id, '') AND c.deleted_at IS NULL), (
+			SELECT pf.photo_id FROM photo_faces pf JOIN photos p ON p.id = pf.photo_id
+			WHERE pf.face_id = f.id AND p.deleted_at IS NULL
 			ORDER BY pf.confidence DESC, pf.photo_id DESC LIMIT 1
 		), '') AS cover_photo_id`)
 }
@@ -216,7 +217,7 @@ func personSelect(db *bun.DB) *bun.SelectQuery {
 // photographed first. The rest of the people are still in the database:
 // GetPerson and PersonPhotos work for them too.
 func (r *FaceRepository) ListPeopleWithCounts(ctx context.Context, minPhotos int) ([]PersonRow, error) {
-	const photosOf = "(SELECT COUNT(DISTINCT pf.photo_id) FROM photo_faces pf WHERE pf.face_id = f.id)"
+	const photosOf = "(SELECT COUNT(DISTINCT pf.photo_id) FROM photo_faces pf JOIN photos p ON p.id = pf.photo_id WHERE pf.face_id = f.id AND p.deleted_at IS NULL)"
 
 	var rows []PersonRow
 	err := personSelect(r.db).
@@ -296,6 +297,7 @@ func (r *FaceRepository) PersonPhotos(ctx context.Context, personID string) ([]*
 	err := r.db.NewSelect().
 		Model(&photos).
 		Where("p.id IN (SELECT photo_id FROM photo_faces WHERE face_id = ?)", personID).
+		Where("p.deleted_at IS NULL").
 		Order("captured_at DESC", "id DESC").
 		Scan(ctx)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -310,17 +312,18 @@ func (r *FaceRepository) PersonAlbums(ctx context.Context, personID string) ([]A
 	err := r.db.NewSelect().
 		TableExpr("albums AS a").
 		ColumnExpr("a.id AS id, a.name AS name").
-		ColumnExpr("(SELECT COUNT(*) FROM album_photos ap WHERE ap.album_id = a.id) AS photo_count").
-		ColumnExpr(`COALESCE(NULLIF(a.cover_photo_id, ''), (
+		ColumnExpr("(SELECT COUNT(*) FROM album_photos ap JOIN photos p ON p.id = ap.photo_id WHERE ap.album_id = a.id AND p.deleted_at IS NULL) AS photo_count").
+		ColumnExpr(`COALESCE((SELECT c.id FROM photos c WHERE c.id = NULLIF(a.cover_photo_id, '') AND c.deleted_at IS NULL), (
 			SELECT ap.photo_id FROM album_photos ap
 			JOIN photos p ON p.id = ap.photo_id
-			WHERE ap.album_id = a.id
+			WHERE ap.album_id = a.id AND p.deleted_at IS NULL
 			ORDER BY p.captured_at DESC, p.id DESC LIMIT 1
 		), '') AS cover_photo_id`).
 		Where(`EXISTS (
 			SELECT 1 FROM album_photos ap
 			JOIN photo_faces pf ON pf.photo_id = ap.photo_id
-			WHERE ap.album_id = a.id AND pf.face_id = ?
+			JOIN photos p ON p.id = ap.photo_id
+			WHERE ap.album_id = a.id AND pf.face_id = ? AND p.deleted_at IS NULL
 		)`, personID).
 		OrderExpr("a.updated_at DESC, a.id DESC").
 		Scan(ctx, &rows)

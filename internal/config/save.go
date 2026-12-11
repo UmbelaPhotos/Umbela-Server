@@ -4,12 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"umbela-server/internal/crypto"
 )
 
-func (c *Config) Save(KEK []byte) error {
-	jsonData, err := json.Marshal(c)
+func saveEncrypted(targetPath string, data any, KEK []byte) error {
+	jsonData, err := json.Marshal(data)
 	if err != nil {
 		return fmt.Errorf("encoding json: %w", err)
 	}
@@ -21,12 +20,9 @@ func (c *Config) Save(KEK []byte) error {
 	}
 	defer crypto.CleanBytes(encryptedBytes)
 
-	configPath := filepath.Join(c.Vault.DataDir, "config.bin")
-	
-	// If something breaks
-	tmpPath := configPath + ".tmp"
+	tmpPath := targetPath + ".tmp"
 	if err := os.WriteFile(tmpPath, encryptedBytes, 0600); err != nil {
 		return err
 	}
-	return os.Rename(tmpPath, configPath)
+	return os.Rename(tmpPath, targetPath)
 }

@@ -74,8 +74,8 @@ func TestAlbumsAndDelete(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, f := range []string{"p2.umb", "p2t.umb"} {
-		if _, err := os.Stat(filepath.Join(dir, f)); !errors.Is(err, os.ErrNotExist) {
-			t.Fatalf("%s still on disk", f)
+		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
+			t.Fatalf("%s should stay on disk while in the trash: %v", f, err)
 		}
 	}
 	if err := v.DeletePhoto(ctx, "p2"); !errors.Is(err, ErrPhotoNotFound) {
@@ -84,6 +84,42 @@ func TestAlbumsAndDelete(t *testing.T) {
 	list, _ = v.ListAlbums(ctx)
 	if list[0].PhotoCount != 1 || list[0].CoverPhotoId != "p1" {
 		t.Fatalf("after delete: %+v", list[0])
+	}
+	if all, _, _ := v.GetTimelinePage(ctx, 0, 0, 0, ""); len(all) != 2 {
+		t.Fatalf("timeline after delete = %d, want 2", len(all))
+	}
+	trash, err := v.ListTrash(ctx)
+	if err != nil || len(trash) != 1 || trash[0].Photo.Id != "p2" || trash[0].DeletedAtUnix == 0 {
+		t.Fatalf("trash = %+v, err %v", trash, err)
+	}
+
+	if err := v.RestorePhoto(ctx, "p2"); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.RestorePhoto(ctx, "p2"); !errors.Is(err, ErrPhotoNotInTrash) {
+		t.Fatalf("restoring twice: got %v", err)
+	}
+	list, _ = v.ListAlbums(ctx)
+	if list[0].PhotoCount != 2 {
+		t.Fatalf("after restore: %+v", list[0])
+	}
+
+	if err := v.DeletePhotoPermanently(ctx, "p2"); !errors.Is(err, ErrPhotoNotInTrash) {
+		t.Fatalf("permanent delete outside the trash: got %v", err)
+	}
+	if err := v.DeletePhoto(ctx, "p2"); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.DeletePhotoPermanently(ctx, "p2"); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"p2.umb", "p2t.umb"} {
+		if _, err := os.Stat(filepath.Join(dir, f)); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("%s still on disk", f)
+		}
+	}
+	if err := v.DeletePhotoPermanently(ctx, "p2"); !errors.Is(err, ErrPhotoNotFound) {
+		t.Fatalf("second permanent delete: got %v", err)
 	}
 }
 

@@ -15,7 +15,13 @@ service PhotoService {
 
   // Acciones sobre fotos (Pantalla 7 - Visor)
   rpc ToggleFavorite(ToggleFavoriteRequest) returns (ToggleFavoriteResponse);
+  // Sends the photo to the trash; nothing is erased.
   rpc DeletePhoto(DeletePhotoRequest) returns (DeletePhotoResponse);
+  rpc ListTrash(ListTrashRequest) returns (ListTrashResponse);
+  rpc RestorePhoto(RestorePhotoRequest) returns (RestorePhotoResponse);
+  // Erases a photo that is in the trash for good.
+  rpc DeletePhotoPermanently(DeletePhotoPermanentlyRequest) returns (DeletePhotoPermanentlyResponse);
+  rpc EmptyTrash(EmptyTrashRequest) returns (EmptyTrashResponse);
   rpc AddPhotoToAlbum(AddPhotoToAlbumRequest) returns (AddPhotoToAlbumResponse);
 
   rpc ListPeople(ListPeopleRequest) returns (ListPeopleResponse);
@@ -166,6 +172,32 @@ message DeletePhotoRequest {
 }
 message DeletePhotoResponse {
   bool success = 1;
+}
+
+message TrashedPhoto {
+  PhotoSummary photo = 1;
+  int64 deleted_at_unix = 2;
+}
+message ListTrashRequest {}
+message ListTrashResponse {
+  // Most recently deleted first.
+  repeated TrashedPhoto photos = 1;
+}
+message RestorePhotoRequest {
+  string photo_id = 1;
+}
+message RestorePhotoResponse {
+  bool success = 1;
+}
+message DeletePhotoPermanentlyRequest {
+  string photo_id = 1;
+}
+message DeletePhotoPermanentlyResponse {
+  bool success = 1;
+}
+message EmptyTrashRequest {}
+message EmptyTrashResponse {
+  int32 deleted = 1;
 }
 
 message AddPhotoToAlbumRequest {

@@ -35,9 +35,9 @@ func AddImages(cmd *cobra.Command, args []string) error {
 	}
 	fmt.Printf("Processing images in path: %v\n", addImagesPath)
 
-	globalCfg, err := config.Read(userSecrets.VaultPath, userSecrets.KEK)
+	vaultCfg, err := config.LoadVaultConfig(userSecrets.VaultPath, userSecrets.KEK)
 
-	userVault := vault.NewVault(userSecrets.VaultPath, &globalCfg.Vault)
+	userVault := vault.NewVault(userSecrets.VaultPath, vaultCfg)
 	
 	err = userVault.AddPhotos(ctx, addImagesPath, !noAlbums)
 	if err != nil{

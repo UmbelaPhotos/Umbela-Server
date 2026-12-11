@@ -16,6 +16,9 @@ var ErrInvalidCursor = errors.New("invalid timeline cursor")
 // ErrPhotoNotFound is returned when no photo has the requested id.
 var ErrPhotoNotFound = errors.New("photo not found")
 
+// ErrPhotoNotInTrash is returned when a photo has to be in the trash and is not.
+var ErrPhotoNotInTrash = errors.New("photo is not in the trash")
+
 // ErrAlbumNotFound is returned when no album has the requested id.
 var ErrAlbumNotFound = errors.New("album not found")
 

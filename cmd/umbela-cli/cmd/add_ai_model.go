@@ -48,11 +48,11 @@ func AddAIModel(cmd *cobra.Command, args []string) error {
 	}
 	defer crypto.CleanBytes(userSecrets.KEK)
 
-	globalCfg, err := config.Read(userSecrets.VaultPath, userSecrets.KEK)
+	vaultCfg, err := config.LoadVaultConfig(userSecrets.VaultPath, userSecrets.KEK)
 	if err != nil {
 		return err
 	}
-	userVault := vault.NewVault(userSecrets.VaultPath, &globalCfg.Vault)
+	userVault := vault.NewVault(userSecrets.VaultPath, vaultCfg)
 
 	if setDefaults {
 		reset, err := userVault.ResetFaceModels(ctx, confirmDeletePeople)

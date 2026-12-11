@@ -66,7 +66,8 @@ func groupPlaces(photos []models.Photo) []*pb.PlaceSummary {
 func (v *Vault) ListPlaces(ctx context.Context) ([]*pb.PlaceSummary, error) {
 	var photos []models.Photo
 	err := v.db.NewSelect().Model(&photos).
-		Where("latitude <> 0 OR longitude <> 0").
+		Where("deleted_at IS NULL").
+		Where("(latitude <> 0 OR longitude <> 0)").
 		Order("captured_at DESC", "id DESC").
 		Scan(ctx)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

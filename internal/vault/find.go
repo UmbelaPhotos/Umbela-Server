@@ -29,7 +29,7 @@ func FindUserFolder(KEK []byte) (string, error) {
 
 		folderPath := filepath.Join(umbelaDir, folderName)
 		
-        _, err = config.Read(folderPath, KEK)
+        _, err :=config.LoadVaultConfig(folderPath, KEK)
 		if err != nil{
 			continue
 		}

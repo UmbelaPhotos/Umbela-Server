@@ -104,6 +104,7 @@ func (v *Vault) timelinePage(
 		// One extra row tells us whether another page exists.
 		Limit(int64(pageSize) + 1)
 
+	query = query.Where("p.deleted_at IS NULL")
 	if albumID != "" {
 		query = query.Where("p.id IN (SELECT photo_id FROM album_photos WHERE album_id = ?)", albumID)
 	}
@@ -177,6 +178,7 @@ func (v *Vault) GetTimelineBuckets(ctx context.Context, tzOffsetSeconds int) ([]
 		ColumnExpr("CAST(strftime('%Y', captured_at + ?, 'unixepoch') AS INTEGER) AS year", tzOffsetSeconds).
 		ColumnExpr("CAST(strftime('%m', captured_at + ?, 'unixepoch') AS INTEGER) AS month", tzOffsetSeconds).
 		ColumnExpr("COUNT(*) AS count").
+		Where("deleted_at IS NULL").
 		Where("captured_at BETWEEN ? AND ?", minValidCapturedAt, maxValidCapturedAt).
 		GroupExpr("year, month").
 		OrderExpr("year DESC, month DESC").

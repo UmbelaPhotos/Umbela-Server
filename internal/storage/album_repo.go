@@ -82,11 +82,11 @@ func (r *AlbumRepository) ListWithCounts(ctx context.Context) ([]AlbumRow, error
 	err := r.db.NewSelect().
 		TableExpr("albums AS a").
 		ColumnExpr("a.id AS id, a.name AS name").
-		ColumnExpr("(SELECT COUNT(*) FROM album_photos ap WHERE ap.album_id = a.id) AS photo_count").
-		ColumnExpr(`COALESCE(NULLIF(a.cover_photo_id, ''), (
+		ColumnExpr("(SELECT COUNT(*) FROM album_photos ap JOIN photos p ON p.id = ap.photo_id WHERE ap.album_id = a.id AND p.deleted_at IS NULL) AS photo_count").
+		ColumnExpr(`COALESCE((SELECT c.id FROM photos c WHERE c.id = NULLIF(a.cover_photo_id, '') AND c.deleted_at IS NULL), (
 			SELECT ap.photo_id FROM album_photos ap
 			JOIN photos p ON p.id = ap.photo_id
-			WHERE ap.album_id = a.id
+			WHERE ap.album_id = a.id AND p.deleted_at IS NULL
 			ORDER BY p.captured_at DESC, p.id DESC LIMIT 1
 		), '') AS cover_photo_id`).
 		OrderExpr("a.updated_at DESC, a.id DESC").

@@ -102,6 +102,7 @@ func (r *AIRepository) PendingPhotos(ctx context.Context, modelHash string, limi
 		Model(&photos).
 		Column("id", "file_path").
 		Where("NOT EXISTS (SELECT 1 FROM model_runs mr WHERE mr.photo_id = p.id AND mr.model_hash = ?)", modelHash).
+		Where("deleted_at IS NULL").
 		OrderExpr("created_at, id").
 		Limit(int64(limit)).
 		Scan(ctx)

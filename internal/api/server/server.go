@@ -17,11 +17,10 @@ import (
 	"umbela-server/internal/auth"
 	"umbela-server/internal/config"
 	"umbela-server/internal/tor"
-	"umbela-server/internal/vault"
 )
 
 // Run arranca el servidor HTTP, Tor y expone los RPCs
-func Run(ctx context.Context, cfg *config.ServerConfig, v *vault.Vault, torCtrl *tor.Controller) error {
+func Run(ctx context.Context, cfg *config.ServerConfig, torCtrl *tor.Controller) error {
 	// El RPC Shutdown cancela este ctx
 	ctx, shutdown := context.WithCancel(ctx)
 	defer shutdown()

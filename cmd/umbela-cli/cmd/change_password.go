@@ -34,9 +34,14 @@ func ChangeCredentials(cmd *cobra.Command, args []string) error{
 		return fmt.Errorf("Stop server first (pid %d)", pid)
 	}
 
-	globalCfg, err :=config.Read(userSecrets.VaultPath, userSecrets.KEK)
+	vaultCfg, err :=config.LoadVaultConfig(userSecrets.VaultPath, userSecrets.KEK)
 	if err != nil{
-		return fmt.Errorf("reading configuration: %w", err)
+		return fmt.Errorf("reading vault configuration: %w", err)
+	}
+	
+	serverCfg, err :=config.LoadServerConfig(userSecrets.VaultPath, userSecrets.KEK)
+	if err != nil{
+		return fmt.Errorf("reading server configuration: %w", err)
 	}
 
 	// Get new KEK
@@ -75,10 +80,16 @@ func ChangeCredentials(cmd *cobra.Command, args []string) error{
 		return vault.ErrUserAlreadyExists
 	}
 
-	err = globalCfg.Save(NewKEK)
+	err = vaultCfg.Save(NewKEK)
 	if err != nil{
 		return err
 	}
+
+	err = serverCfg.Save(NewKEK)
+	if err!=nil{
+		return err
+	}
+
 	fmt.Println("Credentials changed.")
 	return nil
 }
