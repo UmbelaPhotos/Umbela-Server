@@ -50,7 +50,7 @@ Shows a QR code in the terminal. Scan it with the Umbela app, then press **Enter
 umbela-cli start
 ```
 
-Unlocks the Vault in RAM, starts the Tor daemon and brings your private `.onion` service online. **The server runs in the background**: the command returns when the service is up, and you can close the terminal.
+Starts the Tor daemon and brings your private `.onion` service online. **The server runs in the background**: the command returns when the service is up, and you can close the terminal.
 
 > **Note:** the first start can take up to 10 minutes (usually 1-3, longer on slow connections or a Raspberry Pi). Your server must first connect to the Tor network, build its circuits and publish its `.onion` address. Until that finishes, your phone will not be able to connect. If it fails right after starting, wait a minute and try again.
 
@@ -70,7 +70,8 @@ Everything lives in `~/.umbela` (`C:\Users\<you>\.umbela` on Windows). Set the `
 ~/.umbela/
 ├── .salt                  # Argon2id salt, shared by every Vault in this folder
 └── <random-uuid>/         # One folder per Vault
-    ├── config.bin         # Encrypted configuration (DEK, Tor key, paired devices)
+    ├── vault.bin          # Encrypted vault configuration (DEK, folders)
+    ├── server.bin         # Encrypted server configuration (Tor key, identity, paired devices)
     ├── database.db        # Encrypted database (SQLCipher)
     ├── images/            # Encrypted originals (*.umb)
     ├── inters/            # Encrypted 1080 px versions (*.umb)
@@ -78,7 +79,7 @@ Everything lives in `~/.umbela` (`C:\Users\<you>\.umbela` on Windows). Set the `
     └── server.lock, server.pid   # Only while the server runs
 ```
 
-The folder names are random and nothing in them is readable: Umbela finds your Vault by trying your key on each `config.bin`. Back up the whole folder, `.salt` included; without it no password opens the Vaults.
+The folder names are random and nothing in them is readable: Umbela finds your Vault by trying your key on each `server.bin`. Back up the whole folder, `.salt` included; without it no password opens the Vaults.
 
 ## More than one user
 
@@ -100,7 +101,7 @@ umbela-cli [command] [flags]
                         Flag: --no-albums  do not create albums.
   pair                  Shows a QR code to authorize a phone. The QR disappears
                         from the screen when you finish.
-  start                 Unlocks the Vault in RAM, starts Tor and runs the
+  start                 Starts Tor and runs the
                         server in the background.
   stop                  Stops the background server.
   add-ai-model <file>   Adds an ONNX model (see AI Models).

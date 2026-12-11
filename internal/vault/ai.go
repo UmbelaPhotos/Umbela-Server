@@ -22,13 +22,6 @@ import (
 // pictures anyway; this keeps enough detail to crop each face.
 const aiMaxSide = 1920
 
-// RunAIWorker runs the models over the photos until ctx is cancelled. The
-// vault must be set up before.
-func (v *Vault) RunAIWorker(ctx context.Context) error {
-	worker := &ai.Worker{DB: v.db, Open: v.openPhoto, Search: v.searchEngine}
-	return worker.Run(ctx)
-}
-
 // AddModel opens the database and registers a user model.
 func (v *Vault) AddModel(ctx context.Context, m *models.AIModel, confirm ai.Confirm) error {
 	return v.withDB(func(database *bun.DB) error {

@@ -61,7 +61,7 @@ func StartServer(cmd *cobra.Command, args []string) error {
 
 	s := spinner.New(spinner.CharSets[43], 100*time.Millisecond)
 	s.Color("magenta")
-	s.Suffix = " Starting server..."
+	s.Suffix = " Connecting to the Tor Network..."
 	s.Start()
 	defer s.Stop()
 
@@ -84,8 +84,6 @@ func StartServer(cmd *cobra.Command, args []string) error {
 				s.Stop()
 				fmt.Println("Onion service running in the background")
 				return nil
-			case strings.Contains(line, "Connected to db"):
-				s.Suffix = " Connecting to the Tor Network..."
 			}
 		}
 	}
@@ -99,10 +97,10 @@ func runDaemon(cmd *cobra.Command) error {
 	if err != nil || len(kek) == 0 {
 		return fmt.Errorf("reading key from parent: %v", err)
 	}
-	defer crypto.CleanBytes(kek)
 
 	vaultPath, err := vault.FindUserFolder(kek)
 	if err != nil {
+		crypto.CleanBytes(kek)
 		return err
 	}
 
@@ -115,7 +113,9 @@ func runDaemon(cmd *cobra.Command) error {
 	defer cancel()
 	go daemon.WatchStop(vaultPath, ctx.Done(), cancel)
 
+	// Only the server config is read, then the KEK is wiped.
 	serverCfg, err := config.LoadServerConfig(vaultPath, kek)
+	crypto.CleanBytes(kek)
 	if err != nil {
 		return fmt.Errorf("reading config file: %w", err)
 	}

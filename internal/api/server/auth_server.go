@@ -17,16 +17,16 @@ import (
 type AuthServer struct {
 	v        *vault.Vault
 	sessions *auth.SessionStore
-	keyAgent *auth.KeyAgent
+	lock     *autolock
 	cfg      *config.ServerConfig
 	shutdown context.CancelFunc
 }
 
-func NewAuthServer(v *vault.Vault, sessions *auth.SessionStore, keyAgent *auth.KeyAgent, cfg *config.ServerConfig, shutdown context.CancelFunc) *AuthServer {
+func NewAuthServer(v *vault.Vault, sessions *auth.SessionStore, lock *autolock, cfg *config.ServerConfig, shutdown context.CancelFunc) *AuthServer {
 	return &AuthServer{
 		v:        v,
 		sessions: sessions,
-		keyAgent: keyAgent,
+		lock:     lock,
 		cfg:      cfg,
 		shutdown: shutdown,
 	}
@@ -49,19 +49,13 @@ func (s *AuthServer) Unlock(ctx context.Context, req *connect.Request[pb.UnlockR
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("KEK vacía"))
 	}
 
-	// Validar la KEK descifrando la config del vault (da la DEK) y, si el
-	// vault estaba bloqueado, reabrir la base de datos.
-	if err := s.v.Unlock(kek); err != nil {
+	// The KEK is wiped right after opening the vault.
+	token, expiresAt, err := s.lock.unlock(kek)
+	crypto.CleanBytes(kek)
+	if err != nil {
 		if errors.Is(err, vault.ErrInvalidPassword) {
 			return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("KEK incorrecta"))
 		}
-		return nil, connect.NewError(connect.CodeInternal, err)
-	}
-	s.keyAgent.SetKey(kek)
-
-	// Emitir token de sesión para la app móvil
-	token, expiresAt, err := s.sessions.Create(24 * time.Hour)
-	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
@@ -72,12 +66,11 @@ func (s *AuthServer) Unlock(ctx context.Context, req *connect.Request[pb.UnlockR
 }
 
 func (s *AuthServer) GetStatus(ctx context.Context, req *connect.Request[pb.GetStatusRequest]) (*connect.Response[pb.GetStatusResponse], error) {
-	unlocked := s.keyAgent.IsUnlocked()
+	unlocked := s.v.Unlocked()
 	return connect.NewResponse(&pb.GetStatusResponse{IsUnlocked: unlocked}), nil
 }
 
 func (s *AuthServer) Lock(ctx context.Context, req *connect.Request[pb.LockRequest]) (*connect.Response[pb.LockResponse], error) {
-	s.keyAgent.ClearKey()
 	s.sessions.DestroyAll()
 	if err := s.v.Lock(); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)

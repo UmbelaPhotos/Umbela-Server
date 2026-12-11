@@ -1,9 +1,7 @@
 package vault
 
 import (
-	"context"
 	"fmt"
-	"time"
 
 	"umbela-server/internal/config"
 	"umbela-server/internal/crypto"
@@ -23,11 +21,9 @@ func (v *Vault) Acquire() (release func(), err error) {
 	return v.mu.RUnlock, nil
 }
 
-// Lock stops the AI worker, waits for the requests in progress, flushes and
-// closes the database and zeroes the DEK in memory. The image processor stays
-// up (libvips cannot be restarted reliably). Unlock brings the vault back.
+// Lock stops the worker, closes the database and zeroes the DEK.
 func (v *Vault) Lock() error {
-	v.StopAIWorker()
+	v.StopBackgroundWorker()
 
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -43,76 +39,36 @@ func (v *Vault) Lock() error {
 	return err
 }
 
-// Unlock checks the KEK by decrypting the config file with it, which also gives
-// back the DEK, and reopens the database and the AI worker if the vault was
-// locked. It returns ErrInvalidPassword when the KEK is wrong.
+// Unlocked tells if the database is open.
+func (v *Vault) Unlocked() bool {
+	v.mu.RLock()
+	defer v.mu.RUnlock()
+	return v.db != nil
+}
+
+// Unlock opens the vault with the KEK, which is not kept.
 func (v *Vault) Unlock(kek []byte) error {
-	cfg, err := config.Read(v.path, kek)
+	cfg, err := config.LoadVaultConfig(v.path, kek)
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrInvalidPassword, err)
 	}
-	dek := cfg.Vault.DEK
 
 	v.mu.Lock()
 	if v.db != nil { // already open: the KEK was valid, nothing else to do
 		v.mu.Unlock()
-		crypto.CleanBytes(dek)
+		crypto.CleanBytes(cfg.DEK)
 		return nil
 	}
-	database, err := db.InitDB(v.path, dek)
+	database, err := db.InitDB(v.path, cfg.DEK)
 	if err != nil {
 		v.mu.Unlock()
-		crypto.CleanBytes(dek)
+		crypto.CleanBytes(cfg.DEK)
 		return err
 	}
 	v.db = database
-	v.config.DEK = dek
+	v.config = cfg
 	v.mu.Unlock()
 
-	v.workerMu.Lock()
-	v.startWorkerLocked()
-	v.workerMu.Unlock()
+	v.background.Resume()
 	return nil
-}
-
-// StartAIWorker runs RunAIWorker in the background until parent is
-// cancelled or the vault is locked. Unlock starts it again.
-func (v *Vault) StartAIWorker(parent context.Context) {
-	v.workerMu.Lock()
-	defer v.workerMu.Unlock()
-	v.workerParent = parent
-	v.startWorkerLocked()
-}
-
-func (v *Vault) startWorkerLocked() {
-	if v.workerDone != nil || v.workerParent == nil {
-		return
-	}
-	ctx, cancel := context.WithCancel(v.workerParent)
-	done := make(chan struct{})
-	v.workerCancel, v.workerDone = cancel, done
-
-	go func() {
-		defer close(done)
-		if err := v.RunAIWorker(ctx); err != nil && ctx.Err() == nil {
-			fmt.Printf("The AI worker stopped: %v\n", err)
-		}
-	}()
-}
-
-// StopAIWorker stops the worker and waits up to 10 seconds for it.
-func (v *Vault) StopAIWorker() {
-	v.workerMu.Lock()
-	cancel, done := v.workerCancel, v.workerDone
-	v.workerCancel, v.workerDone = nil, nil
-	v.workerMu.Unlock()
-
-	if cancel == nil {
-		return
-	}
-	cancel()
-	select {
-	case <-done:
-	case <-time.After(10 * time.Second):
-	}
 }

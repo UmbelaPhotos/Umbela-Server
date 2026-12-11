@@ -7,6 +7,9 @@ import (
 	"time"
 )
 
+// SessionTTL is how long a token lasts.
+const SessionTTL = 10 * time.Minute
+
 type Session struct {
 	Token     string
 	CreatedAt time.Time

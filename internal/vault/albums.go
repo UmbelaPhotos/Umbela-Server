@@ -4,11 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"os"
 	"strings"
 	"time"
 
 	pb "umbela-server/internal/api/pb"
+	"umbela-server/internal/background"
 	"umbela-server/internal/models"
 	"umbela-server/internal/storage"
 )
@@ -118,41 +118,20 @@ func (v *Vault) DeletePhotoPermanently(ctx context.Context, photoID string) erro
 	if photo.DeletedAt == 0 {
 		return ErrPhotoNotInTrash
 	}
-	return v.erase(ctx, photo)
+	return eraseError(background.Trash{DB: v.db}.Erase(ctx, photo))
 }
 
 // EmptyTrash erases every photo in the trash and returns how many there were.
 func (v *Vault) EmptyTrash(ctx context.Context) (int, error) {
-	rows, err := storage.NewPhotoRepository(v.db).ListTrash(ctx)
-	if err != nil {
-		return 0, err
-	}
-	for i, p := range rows {
-		if err := v.erase(ctx, p); err != nil {
-			return i, err
-		}
-	}
-	return len(rows), nil
+	n, err := background.Trash{DB: v.db}.Empty(ctx)
+	return n, eraseError(err)
 }
 
-func (v *Vault) erase(ctx context.Context, photo *models.Photo) error {
-	if err := storage.NewPhotoRepository(v.db).Delete(ctx, photo.ID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrPhotoNotFound
-		}
-		return err
+func eraseError(err error) error {
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrPhotoNotFound
 	}
-
-	// The row is gone; a file that is already missing is not a failure.
-	for _, path := range []string{photo.FilePath, photo.InterPath, photo.ThumbPath} {
-		if path == "" {
-			continue
-		}
-		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-	}
-	return nil
+	return err
 }
 
 // SetAlbumCover picks the photo that represents the album. It has to be in it.

@@ -150,6 +150,20 @@ func (r *PhotoRepository) ListTrash(ctx context.Context) ([]*models.Photo, error
 	return photos, nil
 }
 
+// ExpiredTrash returns up to limit photos trashed at or before the given unix time.
+func (r *PhotoRepository) ExpiredTrash(ctx context.Context, before int64, limit int64) ([]*models.Photo, error) {
+	var photos []*models.Photo
+	err := r.db.NewSelect().Model(&photos).
+		Where("p.deleted_at IS NOT NULL").Where("p.deleted_at <= ?", before).
+		Order("deleted_at ASC", "id ASC").
+		Limit(limit).
+		Scan(ctx)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("listing the expired trash: %w", err)
+	}
+	return photos, nil
+}
+
 // Delete a photo from the DB by its ID, together with its album memberships.
 // An album or person that used the photo as cover is left without cover.
 // NOTE: It doesnt delete the file; that is responsability of the caller.

@@ -17,6 +17,7 @@ import (
 	"umbela-server/internal/auth"
 	"umbela-server/internal/config"
 	"umbela-server/internal/tor"
+	"umbela-server/internal/vault"
 )
 
 // Run arranca el servidor HTTP, Tor y expone los RPCs
@@ -27,7 +28,8 @@ func Run(ctx context.Context, cfg *config.ServerConfig, torCtrl *tor.Controller)
 
 	// 1. Iniciar Almacenes en RAM
 	sessionStore := auth.NewSessionStore()
-	keyAgent := auth.NewKeyAgent()
+	v := vault.NewVault(cfg.DataDir, nil) // locked until Unlock
+	lock := &autolock{v: v, sessions: sessionStore}
 
 	// 2. Configurar Interceptor (requiere Bearer token en RAM)
 	authInterceptor := interceptors.NewAuthInterceptor(sessionStore)
@@ -38,8 +40,8 @@ func Run(ctx context.Context, cfg *config.ServerConfig, torCtrl *tor.Controller)
 	)
 
 	// 3. Crear los Servidores (handlers) inyectando dependencias
-	authHandlerImpl := NewAuthServer(v, sessionStore, keyAgent, cfg, shutdown)
-	photoHandlerImpl := NewPhotoServer(v, keyAgent)
+	authHandlerImpl := NewAuthServer(v, sessionStore, lock, cfg, shutdown)
+	photoHandlerImpl := NewPhotoServer(v)
 
 	// 4. Montar Enrutador (Mux)
 	mux := http.NewServeMux()
@@ -84,10 +86,9 @@ func Run(ctx context.Context, cfg *config.ServerConfig, torCtrl *tor.Controller)
 		}
 	}()
 
-	// The AI models run in the background while the vault is unlocked. If one
-	// cannot start (for example the ONNX Runtime library is missing) the rest
-	// of the server keeps working.
-	v.StartAIWorker(ctx)
+	// The background worker starts when the vault is unlocked.
+	v.AttachBackgroundWorker(ctx)
+	go lock.run(ctx)
 
 	// A cancelled ctx stops the server too (the background process uses it on Windows).
 	select {
@@ -96,10 +97,13 @@ func Run(ctx context.Context, cfg *config.ServerConfig, torCtrl *tor.Controller)
 	}
 	fmt.Println("\nShutting down server and removing RAM...")
 
-	v.StopAIWorker()
-
-	keyAgent.ClearKey()
 	sessionStore.DestroyAll()
+	if err := v.Lock(); err != nil {
+		fmt.Printf("locking the vault: %v\n", err)
+	}
+	if err := v.ShutDown(); err != nil {
+		fmt.Printf("closing the vault: %v\n", err)
+	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

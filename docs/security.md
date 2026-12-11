@@ -27,7 +27,7 @@ This document describes what Umbela protects, with which algorithms, and where t
 | Transport inside the onion | **TLS 1.3**, **X25519MLKEM768** | Hybrid post-quantum key exchange. The server accepts no other |
 | TLS certificate | **ECDSA P-256** | Self-signed, one per Vault |
 | Server authentication | **HMAC-SHA256** | 32-byte secret shared through the pairing QR |
-| Session token | 32 random bytes | Valid for 24 hours |
+| Session token | 32 random bytes | Valid for 10 minutes |
 | Duplicate detection | **SHA-256** | Hash of each original, kept inside the database |
 
 ## Keys and secrets
@@ -57,7 +57,7 @@ DEK ──AES-256-GCM──▶ images/, inters/, thumbs/ (*.umb)
 
 ## Data at rest
 
-The configuration, the database and every version of every photo are encrypted. There is no list of users: to log in, the server tries to decrypt each Vault's `config.bin` with the KEK.
+The configuration, the database and every version of every photo are encrypted. There is no list of users: to log in, the server tries to decrypt each Vault's `server.bin` with the KEK.
 
 What a copy of the disk still shows: how many Vaults and photos there are, the size of each file and their modification times.
 
@@ -100,7 +100,9 @@ The app computes the same with the certificate of its own connection. A server w
 
 ### Sessions
 
-Only `Identify` and `Unlock` work without a token. `Unlock` receives the KEK and returns a token that the app sends as `Bearer` on every other call. Tokens live only in the server's RAM. `Lock` deletes all of them, from every device.
+Only `Identify` and `Unlock` work without a token. `Unlock` receives the KEK, opens the Vault with it, wipes it and returns a token that the app sends as `Bearer` on every other call. A token lasts 10 minutes and is not renewed: after that the app sends the KEK again. Tokens live only in the server's RAM. `Lock` deletes all of them, from every device.
+
+When no token is valid the server locks the Vault by itself, unless the background worker still has photos to process (the first scan of a big library, for example). It stays open until the queue is empty and then locks.
 
 ## Pairing and unlocking
 
@@ -120,9 +122,10 @@ Only `Identify` and `Unlock` work without a token. `Unlock` receives the KEK and
 
 ## In memory
 
+- The background server turns off core dumps and, on Linux, marks itself as not dumpable, so other processes cannot read its memory with `ptrace`. On Windows it takes away from other processes the right to read or change its memory (an administrator with the debug privilege can still), and turns off the crash error box. Memory is not locked against swap (`mlockall` would need a high `RLIMIT_MEMLOCK` and could stop the ONNX models from loading), so use encrypted swap.
 - `start` passes the KEK to the background server through a pipe (`stdin`), never as an argument, so it does not show in the process list.
-- From `start` the Vault is open: the DEK is in memory even before any phone connects.
-- `Lock` closes the database and overwrites the DEK. **It does not remove everything:** the KEK received by `start`, the onion key, the identity secret and the TLS key stay in memory until `stop`.
+- `start` only reads the server configuration (`server.bin`) and wipes the KEK right after. The Vault starts locked: the DEK is not in memory until the first `Unlock`.
+- `Lock` closes the database and overwrites the DEK. **It does not remove everything:** the onion key, the identity secret and the TLS key stay in memory until `stop`.
 - Overwriting keys is best effort. Go and Dart can keep copies that the program cannot reach, and the operating system can write memory to swap.
 - Tor runs with a temporary data folder (mode `0700`) that is deleted when the server stops. The onion key is given to Tor through its control port, not as a file.
 

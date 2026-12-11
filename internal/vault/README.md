@@ -5,21 +5,21 @@ A Vault is one user's library: an encrypted folder in `~/.umbela/<uuid>/` and ev
 ## Lifecycle
 
 ```text
-FindUserFolder(KEK) ──▶ NewVault ──▶ SetUp ──▶ (serving) ──▶ ShutDown
-                                       ▲          │
-                                    Unlock ◀── Lock
+FindUserFolder(KEK) ──▶ NewVault ──▶ Unlock ◀──▶ Lock ──▶ ShutDown
+                           (locked)    (serving)
 ```
 
-- `FindUserFolder` tries the KEK on the `config.bin` of each folder. That is how a Vault is found without storing the username anywhere.
-- `SetUp` starts libvips and opens the database with the DEK.
-- `Lock` stops the AI worker, waits for the requests in progress, closes the database and zeroes the DEK. libvips stays up, because it cannot be restarted reliably.
-- `Unlock` decrypts `config.bin` with the KEK (an invalid KEK fails here), reopens the database and starts the AI worker again.
+- `FindUserFolder` tries the KEK on the `server.bin` of each folder. That is how a Vault is found without storing the username anywhere.
+- `NewVault` with no config (the server) starts locked. The CLI commands pass the config and call `SetUp`, which opens the database.
+- `Lock` stops the background worker, waits for the requests in progress, closes the database and zeroes the DEK. libvips is started with the first image (upload or `add`) and stays up, because it cannot be restarted reliably.
+- `Unlock` decrypts `vault.bin` with the KEK (an invalid KEK fails here), opens the database and starts the background worker. The KEK is not kept.
+- The server locks the Vault when no session is valid and the background worker has nothing left to do (`autolock` in `internal/api/server`).
 
 ## Concurrency
 
 `mu` guards the database and the DEK. Every request calls `Acquire`, which takes it for reading and returns `ErrLocked` if the Vault is locked; `Lock` and `Unlock` take it for writing. This is what keeps the database from being closed in the middle of a query or a stream.
 
-The AI worker runs in its own goroutine (`StartAIWorker` / `StopAIWorker`); see [internal/ai](../ai/README.md).
+The background worker runs in its own goroutine (`background.go`, run by `background.Service`); see [internal/background](../background/README.md). Photos stay in the trash for `TrashRetention` (30 days), then the worker erases them.
 
 ## Files
 
@@ -27,7 +27,8 @@ The AI worker runs in its own goroutine (`StartAIWorker` / `StopAIWorker`); see 
 |---|---|
 | `vault.go` | The `Vault` type, `SetUp` and `ShutDown`. |
 | `find.go` | `FindUserFolder`. |
-| `lock.go` | `Acquire`, `Lock`, `Unlock` and the AI worker lifecycle. |
+| `lock.go` | `Acquire`, `Lock` and `Unlock`. |
+| `background.go` | Builds the background worker with what it needs from the Vault and starts or stops it. |
 | `add_photos.go` | `umbela-cli add`: scans a folder or ZIP and ingests it. |
 | `upload.go` | Phone backup: `MissingHashes` (which photos the server lacks) and `UploadPhoto`. |
 | `stream.go` | Decrypts a thumbnail, intermediate or original and sends it in chunks. Also favorites. |

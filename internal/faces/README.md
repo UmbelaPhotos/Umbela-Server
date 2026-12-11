@@ -15,7 +15,7 @@ photo ──▶ detector (YuNet) ──▶ 5 landmarks ──▶ align to 112×1
 | `embedder.go` | Turns the aligned face into a normalized vector. |
 | `engine.go` | `Engine` joins both models; `Analyze(img)` returns the boxes and vectors. |
 | `people.go` | Matches each face with a person and merges people that are the same individual. |
-| `scanner.go` | `Scanner`, the processor that the AI worker calls photo by photo. |
+| `scanner.go` | `Scanner`, the processor that the background worker calls photo by photo. |
 | `runtime.go`, `library.go` | Starts ONNX Runtime once and finds its shared library. |
 | `types.go` | Boxes, faces and the vector helpers (`Similarity`, `Merge`, encoding). |
 

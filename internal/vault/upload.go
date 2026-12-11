@@ -39,7 +39,11 @@ func (v *Vault) UploadPhoto(ctx context.Context, data []byte, filename string, c
 		return "", false, ErrUnsupportedFile
 	}
 
-	photo, err := ingestion.IngestBytes(ctx, data, name, capturedAt, v.imageProcessor,
+	processor, err := v.processor()
+	if err != nil {
+		return "", false, err
+	}
+	photo, err := ingestion.IngestBytes(ctx, data, name, capturedAt, processor,
 		storage.NewPhotoRepository(v.db), storage.NewAlbumRepository(v.db), v.config)
 	if err != nil {
 		return "", false, err

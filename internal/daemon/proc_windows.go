@@ -19,8 +19,8 @@ func detach(cmd *exec.Cmd) {
 	}
 }
 
-// Init does nothing on Windows: a broken pipe is only an error there.
-func Init() {}
+// Init hardens the background process. A broken pipe is only an error on Windows, so there is no more to do.
+func Init() { harden() }
 
 var procLockFileEx = syscall.NewLazyDLL("kernel32.dll").NewProc("LockFileEx")
 

@@ -30,13 +30,17 @@ func (v *Vault) AddPhotos(ctx context.Context, addImagesPath string, lastDirIsAl
 		return err
 	}
 
+	processor, err := v.processor()
+	if err != nil {
+		return err
+	}
 	photoRepo := storage.NewPhotoRepository(v.db)
 	albumRepo := storage.NewAlbumRepository(v.db)
 
 	ingestion.IngestPhotos(
 		ctx,
 		directoryFileGroups,
-		v.imageProcessor,
+		processor,
 		photoRepo,
 		albumRepo,
 		v.config,

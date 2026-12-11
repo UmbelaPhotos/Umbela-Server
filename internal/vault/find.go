@@ -7,6 +7,7 @@ import (
 	"umbela-server/internal/config"
 )
 
+// FindUserFolder finds the folder whose server config opens with the KEK.
 func FindUserFolder(KEK []byte) (string, error) {
 	umbelaDir, err := config.UmbelaDir()
 
@@ -29,7 +30,7 @@ func FindUserFolder(KEK []byte) (string, error) {
 
 		folderPath := filepath.Join(umbelaDir, folderName)
 		
-        _, err :=config.LoadVaultConfig(folderPath, KEK)
+        _, err := config.LoadServerConfig(folderPath, KEK)
 		if err != nil{
 			continue
 		}

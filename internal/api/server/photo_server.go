@@ -8,32 +8,23 @@ import (
 	"connectrpc.com/connect"
 
 	pb "umbela-server/internal/api/pb"
-	"umbela-server/internal/auth"
 	"umbela-server/internal/models"
 	"umbela-server/internal/vault"
 )
 
 type PhotoServer struct {
-	v        *vault.Vault
-	keyAgent *auth.KeyAgent
+	v *vault.Vault
 }
 
-func NewPhotoServer(v *vault.Vault, keyAgent *auth.KeyAgent) *PhotoServer {
-	return &PhotoServer{
-		v:        v,
-		keyAgent: keyAgent,
-	}
+func NewPhotoServer(v *vault.Vault) *PhotoServer {
+	return &PhotoServer{v: v}
 }
 
-// acquire checks the session key is in RAM and keeps the vault open until the
-// returned release is called, so a Lock waits for this request to finish.
+// acquire keeps the vault open until release is called.
 func (s *PhotoServer) acquire() (func(), error) {
-	if !s.keyAgent.IsUnlocked() {
-		return nil, connect.NewError(connect.CodeUnauthenticated, auth.ErrVaultLocked)
-	}
 	release, err := s.v.Acquire()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeUnauthenticated, auth.ErrVaultLocked)
+		return nil, connect.NewError(connect.CodeUnauthenticated, err)
 	}
 	return release, nil
 }

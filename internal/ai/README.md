@@ -1,16 +1,16 @@
 # ai
 
-The background worker that runs every AI model over the library, and the code to add your own models.
+The runner that applies every AI model to the library, and the code to add your own models.
 
-## The worker
+## The runner
 
-`Worker.Run` lives in a single goroutine while the Vault is unlocked (the Vault starts and stops it, see [internal/vault](../vault/README.md)). On every step it builds a queue with the models selected right now, in this order:
+`Runner` runs the models; the [background worker](../background/README.md) decides when. `Tasks` lists one task per model with the models selected right now, in this order:
 
 1. **Face recognition** ([internal/faces](../faces/README.md)).
 2. **Search**: the vector of each photo for text search ([internal/search](../search)).
 3. **Detection and classification**: every model added with `add-ai-model`.
 
-It takes the first task with pending photos, processes a batch of **20**, one photo at a time, and starts again. When nothing is pending it waits **30 seconds**. Photos added while it runs are picked up on the next step, so uploads from the phone are analyzed without restarting anything.
+`Step` processes a batch of **20** photos of a task, one at a time. Photos added while it runs are picked up on the next step, so uploads from the phone are analyzed without restarting anything.
 
 - Each task remembers which model produced its results (by hash). If you select another model, its photos become pending again.
 - A model that fails to load or run is reported once and set aside until another model is selected; the other tasks continue.
@@ -20,7 +20,7 @@ It takes the first task with pending photos, processes a batch of **20**, one ph
 
 | File | Responsibility |
 |---|---|
-| `worker.go` | The queue and the loop described above. |
+| `runner.go` | The tasks and the batches described above. |
 | `selector.go` | Which face models are in use (bundled or yours) and their thresholds. Reads model files and checks their SHA-256. |
 | `add.go` | `umbela-cli add-ai-model`: checks that a model works and saves it. Replacing a face model deletes the people, after asking. |
 | `yolo.go` | Loads an Ultralytics model and reads its task, classes and input size from the metadata. |
