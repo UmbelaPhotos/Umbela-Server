@@ -16,9 +16,11 @@ The network API that the app uses, built with [Connect](https://connectrpc.com) 
 | RPC | Needs a session | What it does |
 |---|---|---|
 | `Identify` | No | Answers the app's nonce with an HMAC over it and the TLS certificate, so the app knows it talks to the right server. |
-| `Unlock` | No | Receives the KEK, opens the Vault and returns a session token valid for 24 hours. |
+| `Unlock` | No | Receives the KEK, opens the Vault and returns a session token valid for 10 minutes. |
 | `GetStatus` | Yes | Tells if the Vault is unlocked. |
 | `Lock` | Yes | Closes the Vault and deletes every session. |
+| `Shutdown` | Yes | The panic button: replaces `server.bin` with new credentials, removes the startup and stops the server. |
+| `SelfDestruct` | Yes, and the KEK | Checks the KEK, destroys `vault.bin` and `serverKey.bin` and stops the server. Returns `PermissionDenied` with a wrong KEK. |
 
 **PhotoService** holds everything else: the timeline, images, albums, people, places, search, AI models and the backup from the phone. Every call needs the `Authorization: Bearer <token>` header and returns `Unauthenticated` if the token expired or the Vault is locked; the app then calls `Unlock` again.
 

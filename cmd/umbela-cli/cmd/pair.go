@@ -44,7 +44,12 @@ func Pair(cmd *cobra.Command, args []string) error {
 		crypto.CleanBytes(userSecrets.KEK)
 	}()
 
-	serverCfg, err :=config.LoadServerConfig(userSecrets.VaultPath, userSecrets.KEK)
+	serverKeyCfg, err :=config.LoadServerKeyConfig(userSecrets.VaultPath, userSecrets.KEK)
+	if err != nil{
+		return fmt.Errorf("reading server key configuration: %w", err)
+	}
+
+	serverCfg, err :=config.LoadServerConfig(userSecrets.VaultPath, serverKeyCfg.SK, serverKeyCfg.PreSK)
 	if err != nil{
 		return fmt.Errorf("reading server configuration: %w", err)
 	}
@@ -122,7 +127,7 @@ func Pair(cmd *cobra.Command, args []string) error {
 	}
 
 	serverCfg.AuthorizedClients = append(serverCfg.AuthorizedClients, clientPub)
-	if err := serverCfg.Save(userSecrets.KEK); err != nil {
+	if err := serverCfg.Save(serverKeyCfg.SK); err != nil {
 		return fmt.Errorf("saving authorized client: %w", err)
 	}
 	fmt.Println("Device authorized. Restart the server for the change to take effect.")

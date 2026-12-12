@@ -60,11 +60,54 @@ func DefaultServerConfig(userPath string) (*ServerConfig, error) {
 	}, nil
 }
 
-func (s *ServerConfig) Save(KEK []byte) error {
+
+func (s *ServerConfig) Save(SK []byte) error {
 	path := filepath.Join(s.DataDir, serverConfigName)
-	return saveEncrypted(path, s, KEK)
+	return saveEncrypted(path, s, SK)
 }
 
-func LoadServerConfig(dataDir string, KEK []byte) (*ServerConfig, error) {
-	return readHelper[ServerConfig](dataDir, serverConfigName, KEK)
+func (s *ServerConfig) RotateSK(KEK []byte, serverKeyCfg *ServerKeyConfig) error {
+	if serverKeyCfg.PreSK != nil {
+		if err := s.Save(serverKeyCfg.SK); err != nil {
+			return err
+		}
+		crypto.CleanBytes(serverKeyCfg.PreSK)
+		serverKeyCfg.PreSK = nil
+		serverKeyCfg.Save(KEK) 
+	}
+	
+	newSK, err := crypto.RandomBytes(32)
+	if err != nil{
+		return err
+	}
+	
+	serverKeyCfg.PreSK = serverKeyCfg.SK
+	serverKeyCfg.SK = newSK
+
+	err = serverKeyCfg.Save(KEK)
+	if err != nil {
+		serverKeyCfg.SK, serverKeyCfg.PreSK = serverKeyCfg.PreSK, nil
+		crypto.CleanBytes(newSK)
+		return err
+	}
+
+	err = s.Save(newSK)
+	if err != nil{
+		return err
+	}
+
+	crypto.CleanBytes(serverKeyCfg.PreSK)
+	serverKeyCfg.PreSK = nil
+	serverKeyCfg.Save(KEK)
+
+	return nil
+}
+
+
+func LoadServerConfig(dataDir string, SK []byte, PreSK []byte) (*ServerConfig, error) {
+	serverCfg, err := readHelper[ServerConfig](dataDir, serverConfigName, SK)
+	if err != nil && len(PreSK) != 0{
+		serverCfg, err = readHelper[ServerConfig](dataDir, serverConfigName, PreSK)
+	}
+	return serverCfg, err 
 }

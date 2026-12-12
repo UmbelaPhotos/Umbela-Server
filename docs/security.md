@@ -13,12 +13,15 @@ This document describes what Umbela protects, with which algorithms, and where t
 | The server's host is compromised while the server runs | **No** |
 | The phone is compromised, or stolen unlocked | **No** |
 
+For an emergency there are ways to [renew the server's credentials or destroy the keys](#emergency-actions).
+
 ## Algorithms
 
 | Use | Algorithm | Details |
 |---|---|---|
 | Password to key (KEK) | **Argon2id** | `t=3`, `m=64 MiB`, `p=4`, 32-byte output, 32-byte salt |
-| Configuration file | **AES-256-GCM** | Key: KEK. Random 12-byte nonce before the ciphertext |
+| Vault configuration and server key file | **AES-256-GCM** | Key: KEK. Random 12-byte nonce before the ciphertext |
+| Server configuration | **AES-256-GCM** | Key: SK. Same format |
 | Photos (original, intermediate, thumbnail) | **AES-256-GCM** | Key: DEK. Random 12-byte nonce before each file |
 | Database | **SQLCipher 4.4.2** | AES-256-CBC with HMAC-SHA512 per 4096-byte page. The DEK is the raw key |
 | Onion address | **Ed25519** | Tor v3 onion service |
@@ -34,8 +37,10 @@ This document describes what Umbela protects, with which algorithms, and where t
 
 ```text
 username + password ──Argon2id(.salt)──▶ KEK
-KEK ──AES-256-GCM──▶ config.bin ──▶ DEK, onion key, identity secret,
-                                    TLS key, paired devices
+KEK ──AES-256-GCM──▶ vault.bin ─────▶ DEK
+KEK ──AES-256-GCM──▶ serverKey.bin ─▶ SK (and PreSK while it rotates)
+SK  ──AES-256-GCM──▶ server.bin ────▶ onion key, identity secret,
+                                      TLS key, paired devices
 DEK ──SQLCipher────▶ database.db
 DEK ──AES-256-GCM──▶ images/, inters/, thumbs/ (*.umb)
 ```
@@ -44,20 +49,22 @@ DEK ──AES-256-GCM──▶ images/, inters/, thumbs/ (*.umb)
 |---|---|---|---|
 | Password | You | Never stored | Never stored |
 | KEK | Derived from username and password | Never on disk | Secure storage |
-| DEK | `create` | In `config.bin` | Never |
-| Onion private key | `create` | In `config.bin` | Never |
-| Identity secret | `create` | In `config.bin` | Secure storage |
-| TLS private key | `create` | In `config.bin` | Never |
+| DEK | `create` | In `vault.bin` | Never |
+| Server key (SK) | `create`, a new one on every `start`, `startup` and `fresh-start` | In `serverKey.bin`, and in the OS keyring while `startup` is on | Never |
+| Onion private key | `create` | In `server.bin` | Never |
+| Identity secret | `create` | In `server.bin` | Secure storage |
+| TLS private key | `create` | In `server.bin` | Never |
 | Client authorization private key | `pair` | Not kept (only the public key) | Secure storage and Tor's keystore |
 
 - **KEK input:** `u32be(len(user)) || user || u32be(len(pass)) || pass`, with the username NFKC normalized and case folded and the password NFKC normalized. The app derives the same key (`kek_deriver.dart`), so both must change together.
 - **The username adds little.** It is usually easy to guess and the salt is not secret: the strength of the KEK is the strength of the password.
-- **DEK:** 32 random bytes. The photos are encrypted with it and not with the KEK, so changing the password would only need `config.bin` to be encrypted again.
+- **DEK:** 32 random bytes. The photos are encrypted with it and not with the KEK, so changing the password only needs `vault.bin` and `serverKey.bin` to be encrypted again.
+- **SK:** 32 random bytes that encrypt `server.bin`, so the background server can start without the KEK. Every `start` and `startup` generates a new one. While it rotates, `serverKey.bin` keeps the previous key (`PreSK`) until `server.bin` is rewritten, so a failure or a power cut in the middle never leaves the files unreadable. The next rotation finishes the pending one first.
 - **Salt:** `~/.umbela/.salt`, shared by every Vault in the folder. Losing it makes every Vault unreadable.
 
 ## Data at rest
 
-The configuration, the database and every version of every photo are encrypted. There is no list of users: to log in, the server tries to decrypt each Vault's `server.bin` with the KEK.
+The configuration, the database and every version of every photo are encrypted. There is no list of users: to log in, the server tries to decrypt each Vault's `serverKey.bin` with the KEK.
 
 What a copy of the disk still shows: how many Vaults and photos there are, the size of each file and their modification times.
 
@@ -123,11 +130,60 @@ When no token is valid the server locks the Vault by itself, unless the backgrou
 ## In memory
 
 - The background server turns off core dumps and, on Linux, marks itself as not dumpable, so other processes cannot read its memory with `ptrace`. On Windows it takes away from other processes the right to read or change its memory (an administrator with the debug privilege can still), and turns off the crash error box. Memory is not locked against swap (`mlockall` would need a high `RLIMIT_MEMLOCK` and could stop the ONNX models from loading), so use encrypted swap.
-- `start` passes the KEK to the background server through a pipe (`stdin`), never as an argument, so it does not show in the process list.
-- `start` only reads the server configuration (`server.bin`) and wipes the KEK right after. The Vault starts locked: the DEK is not in memory until the first `Unlock`.
+- `start` reads `serverKey.bin` and `server.bin` with the KEK, rotates the SK and wipes the KEK. It passes the SK (and the previous one, if a rotation was left half done) and the Vault's folder to the background server through a pipe (`stdin`), never as an argument, so they do not show in the process list. **The background server never receives the KEK.**
+- The Vault starts locked: neither `start` nor the background server reads `vault.bin`, so the DEK is not in memory until the first `Unlock`.
 - `Lock` closes the database and overwrites the DEK. **It does not remove everything:** the onion key, the identity secret and the TLS key stay in memory until `stop`.
 - Overwriting keys is best effort. Go and Dart can keep copies that the program cannot reach, and the operating system can write memory to swap.
 - Tor runs with a temporary data folder (mode `0700`) that is deleted when the server stops. The onion key is given to Tor through its control port, not as a file.
+
+## Startup at login
+
+`umbela-cli startup` makes the server start every time you log in, without asking for the password.
+
+- It generates a new SK like `start` does and saves it, with the Vault's folder, in the **operating system keyring** (Secret Service on Linux, Keychain on macOS, Credential Manager on Windows). Never in a file. If there is no keyring, `startup` fails instead of falling back to a plain file.
+- It registers a program that runs at login (a systemd user unit on Linux, a launch agent on macOS, a scheduled task on Windows). That program reads the keyring and launches the same background server that `start` does.
+- **What that key opens:** `server.bin` only (onion key, identity secret, TLS key, paired devices). It does not open the Vault: the DEK stays encrypted with the KEK, and the photos still need your password from the phone.
+- `startup` refuses to run while the server is running, and `stop` removes the keyring entry and the startup program. Starting again always generates new keys, so a key that is left behind in a backup of the keyring opens nothing newer.
+- Without a session (a server that nobody logs in to) nothing runs: the keyring and the user services exist only while the user is logged in.
+
+## Emergency actions
+
+| Action | Where | What it needs | What it does | Photos |
+|---|---|---|---|---|
+| **Fresh start** | `umbela-cli fresh-start` | Username and password, server stopped | New server credentials and a new SK | Kept |
+| **Panic** | App, "Panic: stop server" | A paired phone with a session | New server credentials and stops the server | Kept |
+| **Self-destruct** | App, "Self-destruct server" | A session, plus username and password typed again | Destroys the keys and stops the server | **Lost for good** |
+| **Self-destroy** | `umbela-cli self-destroy` | Username, password and typing `destroy`, server stopped | Destroys the keys | **Lost for good** |
+
+All of them also remove the startup at login and its key in the keyring.
+
+### New server credentials
+
+`server.bin` is the most exposed part: it is what lets someone reach the server or pose as it. Fresh start and panic replace it with a new one: a new onion address, identity secret and TLS key, and **no paired devices**. Whatever was copied from the old one, and every phone paired before, no longer works. To use the server again run `pair` and then `start`.
+
+- The new file is written to a temporary file and renamed over the old one, so there is never a moment without a `server.bin`. The settings (ports, workers, one hop mode) go back to their defaults.
+- `fresh-start` also **rotates the SK**, so old blocks of the file left on the disk cannot be opened with the current key. If it fails, the old credentials may still be in place: run it again.
+- **Panic cannot rotate the SK**, because the running server does not have the KEK. The next `start` rotates it.
+- Panic only needs a session token: whoever holds an unlocked paired phone can use it. It costs you pairing again, not data.
+- Panic stops the server even if writing the new credentials fails.
+- The app erases its cache, but keeps the profile and its stored KEK. Delete that profile from the app: the password is still the same.
+
+### Destroying the keys
+
+The photos and the database are encrypted with the DEK, which only exists in `vault.bin`. Self-destruct overwrites `vault.bin` and `serverKey.bin` with zeros, forces the write to disk and deletes them. Without them the rest of the folder (photos, database, `server.bin`) cannot be decrypted by anyone, not even with the password.
+
+- **The token is not enough.** The app asks for the username and password, and the server checks that the derived KEK opens `serverKey.bin` before touching anything. A stored or biometric KEK is not used.
+- The server locks the Vault and wipes the DEK from memory first. Then the app removes the profile, its KEK and its cache.
+- The files are **not** deleted as a whole: the encrypted photos stay and take up space until you remove the folder.
+- If it is interrupted, `vault.bin` goes first and login still works while `serverKey.bin` exists, so you can run it again.
+
+**What it cannot guarantee.** Overwriting a file does not always overwrite the same place on the disk:
+
+- SSDs, copy-on-write filesystems (Btrfs, ZFS, APFS) and snapshots, including those of virtual machines, can keep the old blocks.
+- Earlier versions of `vault.bin` (written by `change-credentials`) may still be in free space. They hold the same DEK, encrypted with the old password.
+- **Any backup or copy of the folder still has the keys.** Destroy those too.
+
+Someone with one of those old copies of `vault.bin` and its password can still open the photos. Full-disk encryption on the server makes recovering the leftovers much harder.
 
 ## Post-quantum status
 
@@ -145,9 +201,11 @@ The certificate travels encrypted, so recording traffic is not enough to see it:
 
 ### Server
 
+- **Destroying keys is best effort.** See [Destroying the keys](#destroying-the-keys).
+- **With `startup` on, anyone who controls your user session can start the server.** Any program that runs as your user can read the keyring entry. It gets the server's identity and keys, not the photos.
 - **A running server can read your photos.** It decrypts them to stream them and to run the AI models.
 - **No way to revoke a device.** There is no command to remove a paired phone, and paired devices have no names.
-- **No password change and no recovery key.** A lost password means lost photos.
+- **No recovery key.** A lost password means lost photos. `change-credentials` changes the username and password, but it needs the old ones.
 - **All devices share the identity secret**, so a paired device holds what is needed to answer `Identify`.
 - **No limit on login attempts.** Only paired devices can try.
 - **Files are not bound to their names.** Someone who can write to the disk could swap or restore encrypted files without being detected.

@@ -72,11 +72,15 @@ func CreateProfile(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	serverCfg, err := config.DefaultServerConfig(userPath)
+	serverKeyCfg, err := config.DefaultServerKeyConfig(userPath)
 	if err!=nil{
 		return err
 	}
 
+	serverCfg, err := config.DefaultServerConfig(userPath)
+	if err!=nil{
+		return err
+	}
 
 	userVault := vault.NewVault(userPath, vaultCfg)
 	if err = userVault.SetUp(); err != nil {
@@ -103,7 +107,12 @@ func CreateProfile(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	err = serverCfg.Save(KEK)
+	err = serverKeyCfg.Save(KEK)
+	if err != nil{
+		return err
+	}
+
+	err = serverCfg.Save(serverKeyCfg.SK)
 	if err!=nil{
 		return err
 	}

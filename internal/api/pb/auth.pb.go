@@ -445,6 +445,86 @@ func (*ShutdownResponse) Descriptor() ([]byte, []int) {
 	return file_internal_api_proto_v1_auth_proto_rawDescGZIP(), []int{9}
 }
 
+type SelfDestructRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kek           []byte                 `protobuf:"bytes,1,opt,name=kek,proto3" json:"kek,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SelfDestructRequest) Reset() {
+	*x = SelfDestructRequest{}
+	mi := &file_internal_api_proto_v1_auth_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SelfDestructRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SelfDestructRequest) ProtoMessage() {}
+
+func (x *SelfDestructRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_auth_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SelfDestructRequest.ProtoReflect.Descriptor instead.
+func (*SelfDestructRequest) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_auth_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SelfDestructRequest) GetKek() []byte {
+	if x != nil {
+		return x.Kek
+	}
+	return nil
+}
+
+type SelfDestructResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SelfDestructResponse) Reset() {
+	*x = SelfDestructResponse{}
+	mi := &file_internal_api_proto_v1_auth_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SelfDestructResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SelfDestructResponse) ProtoMessage() {}
+
+func (x *SelfDestructResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_api_proto_v1_auth_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SelfDestructResponse.ProtoReflect.Descriptor instead.
+func (*SelfDestructResponse) Descriptor() ([]byte, []int) {
+	return file_internal_api_proto_v1_auth_proto_rawDescGZIP(), []int{11}
+}
+
 var File_internal_api_proto_v1_auth_proto protoreflect.FileDescriptor
 
 const file_internal_api_proto_v1_auth_proto_rawDesc = "" +
@@ -468,13 +548,17 @@ const file_internal_api_proto_v1_auth_proto_rawDesc = "" +
 	"\fLockResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\"\x11\n" +
 	"\x0fShutdownRequest\"\x12\n" +
-	"\x10ShutdownResponse2\xd7\x02\n" +
+	"\x10ShutdownResponse\"'\n" +
+	"\x13SelfDestructRequest\x12\x10\n" +
+	"\x03kek\x18\x01 \x01(\fR\x03kek\"\x16\n" +
+	"\x14SelfDestructResponse2\xa8\x03\n" +
 	"\vAuthService\x12C\n" +
 	"\bIdentify\x12\x1a.umbela.v1.IdentifyRequest\x1a\x1b.umbela.v1.IdentifyResponse\x12=\n" +
 	"\x06Unlock\x12\x18.umbela.v1.UnlockRequest\x1a\x19.umbela.v1.UnlockResponse\x12F\n" +
 	"\tGetStatus\x12\x1b.umbela.v1.GetStatusRequest\x1a\x1c.umbela.v1.GetStatusResponse\x127\n" +
 	"\x04Lock\x12\x16.umbela.v1.LockRequest\x1a\x17.umbela.v1.LockResponse\x12C\n" +
-	"\bShutdown\x12\x1a.umbela.v1.ShutdownRequest\x1a\x1b.umbela.v1.ShutdownResponseB\x1fZ\x1dumbela-server/internal/api/pbb\x06proto3"
+	"\bShutdown\x12\x1a.umbela.v1.ShutdownRequest\x1a\x1b.umbela.v1.ShutdownResponse\x12O\n" +
+	"\fSelfDestruct\x12\x1e.umbela.v1.SelfDestructRequest\x1a\x1f.umbela.v1.SelfDestructResponseB\x1fZ\x1dumbela-server/internal/api/pbb\x06proto3"
 
 var (
 	file_internal_api_proto_v1_auth_proto_rawDescOnce sync.Once
@@ -488,35 +572,39 @@ func file_internal_api_proto_v1_auth_proto_rawDescGZIP() []byte {
 	return file_internal_api_proto_v1_auth_proto_rawDescData
 }
 
-var file_internal_api_proto_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_internal_api_proto_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_internal_api_proto_v1_auth_proto_goTypes = []any{
-	(*IdentifyRequest)(nil),   // 0: umbela.v1.IdentifyRequest
-	(*IdentifyResponse)(nil),  // 1: umbela.v1.IdentifyResponse
-	(*UnlockRequest)(nil),     // 2: umbela.v1.UnlockRequest
-	(*UnlockResponse)(nil),    // 3: umbela.v1.UnlockResponse
-	(*GetStatusRequest)(nil),  // 4: umbela.v1.GetStatusRequest
-	(*GetStatusResponse)(nil), // 5: umbela.v1.GetStatusResponse
-	(*LockRequest)(nil),       // 6: umbela.v1.LockRequest
-	(*LockResponse)(nil),      // 7: umbela.v1.LockResponse
-	(*ShutdownRequest)(nil),   // 8: umbela.v1.ShutdownRequest
-	(*ShutdownResponse)(nil),  // 9: umbela.v1.ShutdownResponse
+	(*IdentifyRequest)(nil),      // 0: umbela.v1.IdentifyRequest
+	(*IdentifyResponse)(nil),     // 1: umbela.v1.IdentifyResponse
+	(*UnlockRequest)(nil),        // 2: umbela.v1.UnlockRequest
+	(*UnlockResponse)(nil),       // 3: umbela.v1.UnlockResponse
+	(*GetStatusRequest)(nil),     // 4: umbela.v1.GetStatusRequest
+	(*GetStatusResponse)(nil),    // 5: umbela.v1.GetStatusResponse
+	(*LockRequest)(nil),          // 6: umbela.v1.LockRequest
+	(*LockResponse)(nil),         // 7: umbela.v1.LockResponse
+	(*ShutdownRequest)(nil),      // 8: umbela.v1.ShutdownRequest
+	(*ShutdownResponse)(nil),     // 9: umbela.v1.ShutdownResponse
+	(*SelfDestructRequest)(nil),  // 10: umbela.v1.SelfDestructRequest
+	(*SelfDestructResponse)(nil), // 11: umbela.v1.SelfDestructResponse
 }
 var file_internal_api_proto_v1_auth_proto_depIdxs = []int32{
-	0, // 0: umbela.v1.AuthService.Identify:input_type -> umbela.v1.IdentifyRequest
-	2, // 1: umbela.v1.AuthService.Unlock:input_type -> umbela.v1.UnlockRequest
-	4, // 2: umbela.v1.AuthService.GetStatus:input_type -> umbela.v1.GetStatusRequest
-	6, // 3: umbela.v1.AuthService.Lock:input_type -> umbela.v1.LockRequest
-	8, // 4: umbela.v1.AuthService.Shutdown:input_type -> umbela.v1.ShutdownRequest
-	1, // 5: umbela.v1.AuthService.Identify:output_type -> umbela.v1.IdentifyResponse
-	3, // 6: umbela.v1.AuthService.Unlock:output_type -> umbela.v1.UnlockResponse
-	5, // 7: umbela.v1.AuthService.GetStatus:output_type -> umbela.v1.GetStatusResponse
-	7, // 8: umbela.v1.AuthService.Lock:output_type -> umbela.v1.LockResponse
-	9, // 9: umbela.v1.AuthService.Shutdown:output_type -> umbela.v1.ShutdownResponse
-	5, // [5:10] is the sub-list for method output_type
-	0, // [0:5] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0,  // 0: umbela.v1.AuthService.Identify:input_type -> umbela.v1.IdentifyRequest
+	2,  // 1: umbela.v1.AuthService.Unlock:input_type -> umbela.v1.UnlockRequest
+	4,  // 2: umbela.v1.AuthService.GetStatus:input_type -> umbela.v1.GetStatusRequest
+	6,  // 3: umbela.v1.AuthService.Lock:input_type -> umbela.v1.LockRequest
+	8,  // 4: umbela.v1.AuthService.Shutdown:input_type -> umbela.v1.ShutdownRequest
+	10, // 5: umbela.v1.AuthService.SelfDestruct:input_type -> umbela.v1.SelfDestructRequest
+	1,  // 6: umbela.v1.AuthService.Identify:output_type -> umbela.v1.IdentifyResponse
+	3,  // 7: umbela.v1.AuthService.Unlock:output_type -> umbela.v1.UnlockResponse
+	5,  // 8: umbela.v1.AuthService.GetStatus:output_type -> umbela.v1.GetStatusResponse
+	7,  // 9: umbela.v1.AuthService.Lock:output_type -> umbela.v1.LockResponse
+	9,  // 10: umbela.v1.AuthService.Shutdown:output_type -> umbela.v1.ShutdownResponse
+	11, // 11: umbela.v1.AuthService.SelfDestruct:output_type -> umbela.v1.SelfDestructResponse
+	6,  // [6:12] is the sub-list for method output_type
+	0,  // [0:6] is the sub-list for method input_type
+	0,  // [0:0] is the sub-list for extension type_name
+	0,  // [0:0] is the sub-list for extension extendee
+	0,  // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_internal_api_proto_v1_auth_proto_init() }
@@ -530,7 +618,7 @@ func file_internal_api_proto_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_internal_api_proto_v1_auth_proto_rawDesc), len(file_internal_api_proto_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

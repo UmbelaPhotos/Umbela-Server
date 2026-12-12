@@ -95,9 +95,9 @@ type Child struct {
 	exited chan struct{}
 }
 
-// Spawn runs this same program in the background with args and sends it the KEK
+// Spawn runs this same program in the background with args and sends it secret
 // through its stdin, so it never shows in the process list.
-func Spawn(kek []byte, args ...string) (*Child, error) {
+func Spawn(secret []byte, args ...string) (*Child, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, fmt.Errorf("finding executable: %w", err)
@@ -124,7 +124,7 @@ func Spawn(kek []byte, args ...string) (*Child, error) {
 	}
 	w.Close() // the child keeps its own copy
 
-	_, err = stdin.Write(kek)
+	_, err = stdin.Write(secret)
 	stdin.Close()
 	if err != nil {
 		cmd.Process.Kill()

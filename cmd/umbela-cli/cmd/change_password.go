@@ -39,9 +39,9 @@ func ChangeCredentials(cmd *cobra.Command, args []string) error{
 		return fmt.Errorf("reading vault configuration: %w", err)
 	}
 	
-	serverCfg, err :=config.LoadServerConfig(userSecrets.VaultPath, userSecrets.KEK)
+	serverKeyCfg, err := config.LoadServerKeyConfig(userSecrets.VaultPath, userSecrets.KEK)
 	if err != nil{
-		return fmt.Errorf("reading server configuration: %w", err)
+		return fmt.Errorf("reading server key configuration: %w", err)
 	}
 
 	// Get new KEK
@@ -85,7 +85,7 @@ func ChangeCredentials(cmd *cobra.Command, args []string) error{
 		return err
 	}
 
-	err = serverCfg.Save(NewKEK)
+	err = serverKeyCfg.Save(NewKEK)
 	if err!=nil{
 		return err
 	}

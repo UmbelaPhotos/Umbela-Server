@@ -39,6 +39,7 @@ No cloud. No open ports. No public DNS.
 | **Encrypted at rest** | The database (SQLCipher), every image version and the configuration are encrypted with keys derived from your password (Argon2id, AES-256-GCM). A copied disk or a stopped server reveals nothing. |
 | **Keys only in RAM** | The password never touches the disk; the keys live in memory while the server is unlocked and are erased when you lock it from the app. |
 | **Tor-native** | Umbela launches and controls Tor and publishes a v3 onion service. Only the phones you paired can reach it (client authorization). One hop mode makes it fast, at the cost of not hiding the server's IP. |
+| **Emergency actions** | From the phone or the terminal: renew the onion address and server keys, or destroy the keys of the library so nobody can open it again. |
 | **Private AI** | Faces, people and search vectors are computed on your computer and stored inside the encrypted database. |
 | **Simple install** | One Go executable plus ONNX Runtime and the search model. The packages bring libvips, OpenSSL and Tor; the Windows zip brings everything. |
 
@@ -100,7 +101,7 @@ Each folder with a design worth explaining has its own README.
 
 | Path | Responsibility |
 |---|---|
-| `cmd/umbela-cli` | [Cobra](https://github.com/spf13/cobra) CLI: `create`, `add`, `pair`, `start`, `stop` and `add-ai-model`. |
+| `cmd/umbela-cli` | [Cobra](https://github.com/spf13/cobra) CLI: `create`, `add`, `pair`, `start`, `stop`, `startup`, `fresh-start`, `self-destroy` and `add-ai-model`. |
 | [`internal/vault`](internal/vault/README.md) | A user's library: unlocking, locking and every operation the API offers. |
 | [`internal/crypto`](internal/crypto/README.md) | Argon2id, AES-256-GCM, hashes and memory cleaning. |
 | [`internal/tor`](internal/tor/README.md) | Embedded Tor, the `.onion` service and one hop mode. |
@@ -110,8 +111,9 @@ Each folder with a design worth explaining has its own README.
 | [`internal/faces`](internal/faces/README.md) | Face detection, recognition and grouping into people. |
 | [`internal/ai`](internal/ai/README.md) | The background worker, search and your own models. |
 | `internal/auth` | Session tokens and the KEK kept in RAM. |
-| `internal/config` | The encrypted `config.bin` and the Umbela folder. |
+| `internal/config` | The encrypted `vault.bin`, `serverKey.bin` and `server.bin`, and the Umbela folder. |
 | `internal/daemon` | Running the server in the background and stopping it. |
+| [`internal/autostart`](internal/autostart/README.md) | Starting the server at login, with its key in the system keyring. |
 | `internal/image` | libvips: thumbnails, intermediate versions, blurhash and EXIF. |
 | `internal/models`, `internal/storage` | Database structs and the queries over them. |
 | `internal/search` | SigLIP 2 vectors for text search. |

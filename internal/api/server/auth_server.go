@@ -3,14 +3,17 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"connectrpc.com/connect"
 
 	pb "umbela-server/internal/api/pb"
 	"umbela-server/internal/auth"
+	"umbela-server/internal/autostart"
 	"umbela-server/internal/config"
 	"umbela-server/internal/crypto"
+	"umbela-server/internal/tor"
 	"umbela-server/internal/vault"
 )
 
@@ -19,15 +22,17 @@ type AuthServer struct {
 	sessions *auth.SessionStore
 	lock     *autolock
 	cfg      *config.ServerConfig
+	sk       []byte
 	shutdown context.CancelFunc
 }
 
-func NewAuthServer(v *vault.Vault, sessions *auth.SessionStore, lock *autolock, cfg *config.ServerConfig, shutdown context.CancelFunc) *AuthServer {
+func NewAuthServer(v *vault.Vault, sessions *auth.SessionStore, lock *autolock, cfg *config.ServerConfig, sk []byte, shutdown context.CancelFunc) *AuthServer {
 	return &AuthServer{
 		v:        v,
 		sessions: sessions,
 		lock:     lock,
 		cfg:      cfg,
+		sk:       sk,
 		shutdown: shutdown,
 	}
 }
@@ -78,8 +83,59 @@ func (s *AuthServer) Lock(ctx context.Context, req *connect.Request[pb.LockReque
 	return connect.NewResponse(&pb.LockResponse{Success: true}), nil
 }
 
+func (s *AuthServer) SelfDestruct(ctx context.Context, req *connect.Request[pb.SelfDestructRequest]) (*connect.Response[pb.SelfDestructResponse], error) {
+	// Solo quien sabe la contraseña puede destruir, no basta con el token.
+	kek := req.Msg.GetKek()
+	serverKeyCfg, err := config.LoadServerKeyConfig(s.cfg.DataDir, kek)
+	crypto.CleanBytes(kek)
+	if err != nil {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("KEK incorrecta"))
+	}
+	crypto.CleanBytes(serverKeyCfg.SK, serverKeyCfg.PreSK)
+
+	defer time.AfterFunc(time.Second, s.shutdown)
+
+	if err := autostart.Disable(s.cfg.DataDir); err != nil {
+		fmt.Printf("removing startup: %v\n", err)
+	}
+	s.sessions.DestroyAll()
+	if err := s.v.Lock(); err != nil {
+		fmt.Printf("locking the vault: %v\n", err)
+	}
+	if err := config.DestroyKeys(s.cfg.DataDir); err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	return connect.NewResponse(&pb.SelfDestructResponse{}), nil
+}
+
 func (s *AuthServer) Shutdown(ctx context.Context, req *connect.Request[pb.ShutdownRequest]) (*connect.Response[pb.ShutdownResponse], error) {
-	// Un segundo para que la respuesta salga por Tor antes de apagar
-	time.AfterFunc(time.Second, s.shutdown)
+	// Un segundo para que la respuesta salga por Tor antes de apagar.
+	// Se apaga aunque fallen las credenciales nuevas.
+	defer time.AfterFunc(time.Second, s.shutdown)
+
+	if err := autostart.Disable(s.cfg.DataDir); err != nil {
+		fmt.Printf("removing startup: %v\n", err)
+	}
+
+	newServerCfg, err := config.DefaultServerConfig(s.cfg.DataDir)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	torController, err := tor.NewController(newServerCfg)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	defer torController.Stop()
+	if _, err := torController.CreateOrRecoverKey(); err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	// Sin la KEK no se puede rotar la SK; la rota el siguiente start.
+	if err := newServerCfg.Save(s.sk); err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
 	return connect.NewResponse(&pb.ShutdownResponse{}), nil
 }

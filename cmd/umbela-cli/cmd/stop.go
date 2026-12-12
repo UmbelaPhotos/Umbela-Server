@@ -2,7 +2,9 @@ package cmd
 
 import (
 	"fmt"
+	"os"
 	"time"
+	"umbela-server/internal/autostart"
 	"umbela-server/internal/crypto"
 	"umbela-server/internal/daemon"
 
@@ -23,6 +25,10 @@ func StopServer(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	defer crypto.CleanBytes(secrets.KEK)
+
+	if err := autostart.Disable(secrets.VaultPath); err != nil {
+		fmt.Fprintf(os.Stderr, "warning: could not remove startup: %v\n", err)
+	}
 
 	pid, ok := daemon.Running(secrets.VaultPath)
 	if !ok {

@@ -1,10 +1,10 @@
 package auth
 
 import (
-	"crypto/rand"
 	"encoding/hex"
 	"sync"
 	"time"
+	"umbela-server/internal/crypto"
 )
 
 // SessionTTL is how long a token lasts.
@@ -32,8 +32,8 @@ func NewSessionStore() *SessionStore {
 
 // Create genera un token aleatorio de 32 bytes y registra la sesión en RAM
 func (s *SessionStore) Create(ttl time.Duration) (string, time.Time, error) {
-	bytes := make([]byte, 32)
-	if _, err := rand.Read(bytes); err != nil {
+	bytes, err := crypto.RandomBytes(32)
+	if err != nil {
 		return "", time.Time{}, err
 	}
 

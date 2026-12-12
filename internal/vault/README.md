@@ -9,7 +9,7 @@ FindUserFolder(KEK) ──▶ NewVault ──▶ Unlock ◀──▶ Lock ──
                            (locked)    (serving)
 ```
 
-- `FindUserFolder` tries the KEK on the `server.bin` of each folder. That is how a Vault is found without storing the username anywhere.
+- `FindUserFolder` tries the KEK on the `serverKey.bin` of each folder (it holds no DEK). That is how a Vault is found without storing the username anywhere.
 - `NewVault` with no config (the server) starts locked. The CLI commands pass the config and call `SetUp`, which opens the database.
 - `Lock` stops the background worker, waits for the requests in progress, closes the database and zeroes the DEK. libvips is started with the first image (upload or `add`) and stays up, because it cannot be restarted reliably.
 - `Unlock` decrypts `vault.bin` with the KEK (an invalid KEK fails here), opens the database and starts the background worker. The KEK is not kept.

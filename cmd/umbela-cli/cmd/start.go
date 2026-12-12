@@ -13,7 +13,6 @@ import (
 	"umbela-server/internal/crypto"
 	"umbela-server/internal/daemon"
 	"umbela-server/internal/tor"
-	"umbela-server/internal/vault"
 
 	"github.com/briandowns/spinner"
 	"github.com/spf13/cobra"
@@ -50,12 +49,29 @@ func StartServer(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("server is already running (pid %d)", pid)
 	}
 
-	child, err := daemon.Spawn(secrets.KEK, "start", "--daemon")
+	serverKeyCfg, err := config.LoadServerKeyConfig(secrets.VaultPath, secrets.KEK)
+	if err != nil {
+		return fmt.Errorf("reading server key configuration: %w", err)
+	}
+	defer crypto.CleanBytes(serverKeyCfg.SK, serverKeyCfg.PreSK)
+
+	serverCfg, err := config.LoadServerConfig(secrets.VaultPath, serverKeyCfg.SK, serverKeyCfg.PreSK)
+	if err != nil {
+		return fmt.Errorf("reading server configuration: %w", err)
+	}
+	if err := serverCfg.RotateSK(secrets.KEK, serverKeyCfg); err != nil {
+		fmt.Fprintf(os.Stderr, "warning: could not rotate server key: %v\n", err)
+	}
+	crypto.CleanBytes(secrets.KEK)
+
+	boot := encodeBoot(serverKeyCfg.SK, serverKeyCfg.PreSK, secrets.VaultPath)
+	defer crypto.CleanBytes(boot)
+
+	child, err := daemon.Spawn(boot, "start", "--daemon")
 	if err != nil {
 		return err
 	}
 
-	// Ctrl+C while starting aborts the launch instead of leaving a half started server.
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -79,8 +95,7 @@ func StartServer(cmd *cobra.Command, args []string) error {
 				return fmt.Errorf("server stopped while starting:\n%s", strings.Join(output, "\n"))
 			}
 			output = append(output, line)
-			switch {
-			case strings.Contains(line, readyMarker):
+			if strings.Contains(line, readyMarker) {
 				s.Stop()
 				fmt.Println("Onion service running in the background")
 				return nil
@@ -89,20 +104,50 @@ func StartServer(cmd *cobra.Command, args []string) error {
 	}
 }
 
-// runDaemon is the background process: it reads the KEK from stdin and runs the server until it is stopped.
+// encodeBoot packs what the background server needs: len(SK) SK len(PreSK) PreSK folder.
+func encodeBoot(sk, preSK []byte, vaultPath string) []byte {
+	boot := []byte{byte(len(sk))}
+	boot = append(boot, sk...)
+	boot = append(boot, byte(len(preSK)))
+	boot = append(boot, preSK...)
+	return append(boot, vaultPath...)
+}
+
+// decodeBoot is the inverse of encodeBoot. It copies the keys, so boot can be wiped afterwards.
+func decodeBoot(boot []byte) (sk, preSK []byte, vaultPath string, err error) {
+	take := func() ([]byte, bool) {
+		if len(boot) == 0 || len(boot) < 1+int(boot[0]) {
+			return nil, false
+		}
+		n := int(boot[0])
+		part := append([]byte(nil), boot[1:1+n]...)
+		boot = boot[1+n:]
+		return part, true
+	}
+	var ok1, ok2 bool
+	sk, ok1 = take()
+	preSK, ok2 = take()
+	if !ok1 || !ok2 || len(boot) == 0 {
+		crypto.CleanBytes(sk, preSK)
+		return nil, nil, "", fmt.Errorf("malformed data from parent")
+	}
+	return sk, preSK, string(boot), nil
+}
+
+// runDaemon is the background process: it reads the server key from stdin and runs the server until it is stopped.
 func runDaemon(cmd *cobra.Command) error {
 	daemon.Init()
 
-	kek, err := io.ReadAll(os.Stdin)
-	if err != nil || len(kek) == 0 {
+	boot, err := io.ReadAll(os.Stdin)
+	if err != nil || len(boot) == 0 {
 		return fmt.Errorf("reading key from parent: %v", err)
 	}
-
-	vaultPath, err := vault.FindUserFolder(kek)
+	sk, preSK, vaultPath, err := decodeBoot(boot)
+	crypto.CleanBytes(boot)
 	if err != nil {
-		crypto.CleanBytes(kek)
 		return err
 	}
+	defer crypto.CleanBytes(sk, preSK)
 
 	if err := daemon.Acquire(vaultPath); err != nil {
 		return err
@@ -113,9 +158,7 @@ func runDaemon(cmd *cobra.Command) error {
 	defer cancel()
 	go daemon.WatchStop(vaultPath, ctx.Done(), cancel)
 
-	// Only the server config is read, then the KEK is wiped.
-	serverCfg, err := config.LoadServerConfig(vaultPath, kek)
-	crypto.CleanBytes(kek)
+	serverCfg, err := config.LoadServerConfig(vaultPath, sk, preSK)
 	if err != nil {
 		return fmt.Errorf("reading config file: %w", err)
 	}
@@ -125,7 +168,7 @@ func runDaemon(cmd *cobra.Command) error {
 		return fmt.Errorf("creating new tor controller: %w", err)
 	}
 
-	return server.Run(ctx, serverCfg, torController)
+	return server.Run(ctx, serverCfg, sk, torController)
 }
 
 func init() {

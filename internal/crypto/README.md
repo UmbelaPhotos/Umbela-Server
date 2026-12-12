@@ -6,7 +6,7 @@ The cryptographic primitives of Umbela. Every other package encrypts and derives
 |---|---|
 | `argon2.go` | `DeriveKEK`: username + password + salt → 32-byte KEK with Argon2id (`t=3`, `m=64 MiB`, `p=4`). |
 | `aes.go` | `EncryptGCM` / `DecryptGCM`: AES-256-GCM with a random 12-byte nonce prepended to the output. |
-| `random_bytes.go` | `RandomBytes` from `crypto/rand`, used for the salt and the DEK. |
+| `random_bytes.go` | `RandomBytes` from `crypto/rand`, used for the salt, the DEK, the SK and the session tokens. |
 | `sha256.go` | `ComputeSHA256` of a file (duplicate detection) and `HashText` (HMAC-SHA256). |
 | `clean_bytes.go` | `CleanBytes` overwrites secrets with zeros once they are no longer needed. |
 

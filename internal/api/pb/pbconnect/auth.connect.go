@@ -43,6 +43,9 @@ const (
 	AuthServiceLockProcedure = "/umbela.v1.AuthService/Lock"
 	// AuthServiceShutdownProcedure is the fully-qualified name of the AuthService's Shutdown RPC.
 	AuthServiceShutdownProcedure = "/umbela.v1.AuthService/Shutdown"
+	// AuthServiceSelfDestructProcedure is the fully-qualified name of the AuthService's SelfDestruct
+	// RPC.
+	AuthServiceSelfDestructProcedure = "/umbela.v1.AuthService/SelfDestruct"
 )
 
 // AuthServiceClient is a client for the umbela.v1.AuthService service.
@@ -57,6 +60,8 @@ type AuthServiceClient interface {
 	Lock(context.Context, *connect.Request[pb.LockRequest]) (*connect.Response[pb.LockResponse], error)
 	// Botón de pánico: apaga el servidor
 	Shutdown(context.Context, *connect.Request[pb.ShutdownRequest]) (*connect.Response[pb.ShutdownResponse], error)
+	// Autodestrucción: borra las llaves de la bóveda, las fotos ya no se pueden recuperar
+	SelfDestruct(context.Context, *connect.Request[pb.SelfDestructRequest]) (*connect.Response[pb.SelfDestructResponse], error)
 }
 
 // NewAuthServiceClient constructs a client for the umbela.v1.AuthService service. By default, it
@@ -100,16 +105,23 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(authServiceMethods.ByName("Shutdown")),
 			connect.WithClientOptions(opts...),
 		),
+		selfDestruct: connect.NewClient[pb.SelfDestructRequest, pb.SelfDestructResponse](
+			httpClient,
+			baseURL+AuthServiceSelfDestructProcedure,
+			connect.WithSchema(authServiceMethods.ByName("SelfDestruct")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // authServiceClient implements AuthServiceClient.
 type authServiceClient struct {
-	identify  *connect.Client[pb.IdentifyRequest, pb.IdentifyResponse]
-	unlock    *connect.Client[pb.UnlockRequest, pb.UnlockResponse]
-	getStatus *connect.Client[pb.GetStatusRequest, pb.GetStatusResponse]
-	lock      *connect.Client[pb.LockRequest, pb.LockResponse]
-	shutdown  *connect.Client[pb.ShutdownRequest, pb.ShutdownResponse]
+	identify     *connect.Client[pb.IdentifyRequest, pb.IdentifyResponse]
+	unlock       *connect.Client[pb.UnlockRequest, pb.UnlockResponse]
+	getStatus    *connect.Client[pb.GetStatusRequest, pb.GetStatusResponse]
+	lock         *connect.Client[pb.LockRequest, pb.LockResponse]
+	shutdown     *connect.Client[pb.ShutdownRequest, pb.ShutdownResponse]
+	selfDestruct *connect.Client[pb.SelfDestructRequest, pb.SelfDestructResponse]
 }
 
 // Identify calls umbela.v1.AuthService.Identify.
@@ -137,6 +149,11 @@ func (c *authServiceClient) Shutdown(ctx context.Context, req *connect.Request[p
 	return c.shutdown.CallUnary(ctx, req)
 }
 
+// SelfDestruct calls umbela.v1.AuthService.SelfDestruct.
+func (c *authServiceClient) SelfDestruct(ctx context.Context, req *connect.Request[pb.SelfDestructRequest]) (*connect.Response[pb.SelfDestructResponse], error) {
+	return c.selfDestruct.CallUnary(ctx, req)
+}
+
 // AuthServiceHandler is an implementation of the umbela.v1.AuthService service.
 type AuthServiceHandler interface {
 	// Prueba la posesión del secreto del servidor (QR)[cite: 11]
@@ -149,6 +166,8 @@ type AuthServiceHandler interface {
 	Lock(context.Context, *connect.Request[pb.LockRequest]) (*connect.Response[pb.LockResponse], error)
 	// Botón de pánico: apaga el servidor
 	Shutdown(context.Context, *connect.Request[pb.ShutdownRequest]) (*connect.Response[pb.ShutdownResponse], error)
+	// Autodestrucción: borra las llaves de la bóveda, las fotos ya no se pueden recuperar
+	SelfDestruct(context.Context, *connect.Request[pb.SelfDestructRequest]) (*connect.Response[pb.SelfDestructResponse], error)
 }
 
 // NewAuthServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -188,6 +207,12 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(authServiceMethods.ByName("Shutdown")),
 		connect.WithHandlerOptions(opts...),
 	)
+	authServiceSelfDestructHandler := connect.NewUnaryHandler(
+		AuthServiceSelfDestructProcedure,
+		svc.SelfDestruct,
+		connect.WithSchema(authServiceMethods.ByName("SelfDestruct")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/umbela.v1.AuthService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AuthServiceIdentifyProcedure:
@@ -200,6 +225,8 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 			authServiceLockHandler.ServeHTTP(w, r)
 		case AuthServiceShutdownProcedure:
 			authServiceShutdownHandler.ServeHTTP(w, r)
+		case AuthServiceSelfDestructProcedure:
+			authServiceSelfDestructHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -227,4 +254,8 @@ func (UnimplementedAuthServiceHandler) Lock(context.Context, *connect.Request[pb
 
 func (UnimplementedAuthServiceHandler) Shutdown(context.Context, *connect.Request[pb.ShutdownRequest]) (*connect.Response[pb.ShutdownResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.AuthService.Shutdown is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) SelfDestruct(context.Context, *connect.Request[pb.SelfDestructRequest]) (*connect.Response[pb.SelfDestructResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.AuthService.SelfDestruct is not implemented"))
 }
