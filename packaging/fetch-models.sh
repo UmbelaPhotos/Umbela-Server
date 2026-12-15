@@ -1,5 +1,6 @@
 #!/bin/sh
-# Downloads the bundled search model into the folder given as argument.
+# Downloads the bundled search model into the folder given as argument, with the
+# licenses of its parts.
 set -eu
 
 # CLIP ViT-B/32: the image half (OpenAI, MIT) and the multilingual text half
@@ -22,3 +23,4 @@ fetch "$clip/onnx/vision_model_uint8.onnx" "$1/clip_vision.onnx" b95448754a6ae56
 fetch "$text/onnx/model_qint8_arm64.onnx" "$1/clip_text.onnx" 3bed77e83926519660b5c0833cb3321cfde952331edec4f7d501c7d384b8a8a7
 fetch "$text/2_Dense/model.safetensors" "$1/clip_dense.safetensors" d12568dc7300970a4d3dbb49068ad16cd89b99840b74b026f8e48071e9414f74
 fetch "$text/vocab.txt" "$1/clip_vocab.txt" fe0fda7c425b48c516fc8f160d594c8022a0808447475c1a7c6d6479763f310c
+cp "$(dirname "$0")"/licenses/clip-*.txt "$1/"

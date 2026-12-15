@@ -17,6 +17,10 @@ contents:
     dst: /usr/lib/umbela/models/clip_dense.safetensors
   - src: dist/models/clip_vocab.txt
     dst: /usr/lib/umbela/models/clip_vocab.txt
+  - src: dist/models/clip-image.txt
+    dst: /usr/lib/umbela/models/clip-image.txt
+  - src: dist/models/clip-text.txt
+    dst: /usr/lib/umbela/models/clip-text.txt
 overrides:
   deb:
     depends: [libvips42, "tor (>= 0.4.8)"]

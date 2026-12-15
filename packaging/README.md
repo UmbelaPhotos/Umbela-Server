@@ -5,7 +5,7 @@ Files used by the release workflow (`.github/workflows/release.yml`) to build th
 | File | Purpose |
 |---|---|
 | `nfpm.yaml` | Describes the `.deb`, `.rpm` and Arch packages for [nfpm](https://nfpm.goreleaser.com): the executable in `/usr/bin`, ONNX Runtime and the search model in `/usr/lib/umbela`, and the dependencies (libvips, `tor >= 0.4.8`). |
-| `fetch-models.sh` | Downloads the search models (CLIP ViT-B/32 and its multilingual text half) from Hugging Face, pinned to a revision and checked by SHA-256. The server analyzes with them and hands them to the phones. Also useful when building from source: `sh packaging/fetch-models.sh models`. |
+| `fetch-models.sh` | Downloads the search models (CLIP ViT-B/32 and its multilingual text half) from Hugging Face, pinned to a revision and checked by SHA-256. It also copies their licenses from `licenses/` next to them. The server analyzes with them and hands them to the phones. Also useful when building from source: `sh packaging/fetch-models.sh models`. |
 
 ## What each release contains
 

@@ -144,6 +144,8 @@ If you find a **security vulnerability**, please do not open a public issue. Rep
 
 Distributed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
 
+The search models that come with the downloads and packages are not covered by it, they keep their own licenses, which are installed next to them in `models/`: CLIP ViT-B/32 by OpenAI ([MIT](packaging/licenses/clip-image.txt)) and its multilingual text half by sentence-transformers ([Apache 2.0](packaging/licenses/clip-text.txt)).
+
 ---
 
 <div align="center">
