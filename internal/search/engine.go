@@ -1,10 +1,11 @@
+//go:build ai
+
 package search
 
 import (
 	"errors"
 	"fmt"
 	"image"
-	"math"
 	"sync"
 
 	"umbela-server/internal/crypto"
@@ -148,20 +149,4 @@ func (e *Engine) run(textShape ort.Shape, ids []int64, imageShape ort.Shape, pix
 		return nil, errors.New("the search model did not return float vectors")
 	}
 	return normalize(tensor.GetData())
-}
-
-func normalize(v []float32) ([]float32, error) {
-	var norm float64
-	for _, x := range v {
-		norm += float64(x) * float64(x)
-	}
-	norm = math.Sqrt(norm)
-	if norm == 0 {
-		return nil, errors.New("the search model returned a zero vector")
-	}
-	out := make([]float32, len(v))
-	for i, x := range v {
-		out[i] = float32(float64(x) / norm)
-	}
-	return out, nil
 }

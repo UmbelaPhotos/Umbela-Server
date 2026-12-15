@@ -9,14 +9,18 @@ contents:
     dst: /usr/bin/umbela-cli
   - src: dist/libonnxruntime.so
     dst: /usr/lib/umbela/libonnxruntime.so
-  - src: dist/models/model_uint8.onnx
-    dst: /usr/lib/umbela/models/model_uint8.onnx
-  - src: dist/models/tokenizer.json
-    dst: /usr/lib/umbela/models/tokenizer.json
+  - src: dist/models/clip_vision.onnx
+    dst: /usr/lib/umbela/models/clip_vision.onnx
+  - src: dist/models/clip_text.onnx
+    dst: /usr/lib/umbela/models/clip_text.onnx
+  - src: dist/models/clip_dense.safetensors
+    dst: /usr/lib/umbela/models/clip_dense.safetensors
+  - src: dist/models/clip_vocab.txt
+    dst: /usr/lib/umbela/models/clip_vocab.txt
 overrides:
   deb:
-    depends: [libvips42, libssl3, "tor (>= 0.4.8)"]
+    depends: [libvips42, "tor (>= 0.4.8)"]
   rpm:
-    depends: [vips, openssl-libs, tor]
+    depends: [vips, tor]
   archlinux:
-    depends: [libvips, openssl, tor]
+    depends: [libvips, tor]

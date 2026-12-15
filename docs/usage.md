@@ -10,7 +10,7 @@ Run these from a terminal. **You never type your username on the command line**:
 umbela-cli create
 ```
 
-Asks for a username, a password and its confirmation. It initializes the encrypted Vault and generates the Tor keys of your `.onion` address, which are stored encrypted inside the Vault.
+Asks for a username, a password and its confirmation. It creates the database of your library and generates the Tor keys of your `.onion` address, which are stored encrypted inside the Vault. **The password cannot be changed yet.**
 
 ## 2. Add your photos
 
@@ -18,7 +18,7 @@ Asks for a username, a password and its confirmation. It initializes the encrypt
 umbela-cli add <path-to-images>
 ```
 
-The path can be a folder of regular images or a **Google Takeout ZIP** export. Both are supported. The command asks for your username and password first.
+The path can be a folder of regular images or a **Google Takeout ZIP** export. Both are supported. The command asks for your username and password first, and encrypts the photos on this computer. It can run while the server does.
 
 ```bash
 # Regular images
@@ -29,6 +29,31 @@ umbela-cli add ~/Downloads/takeout-20260101.zip
 
 # Do not create albums from the folders
 umbela-cli add --no-albums ~/Pictures/vacation
+```
+
+### AI models
+
+The search and face models run where the photo is added: `add` analyzes what it adds, and the app analyzes what it uploads. To analyze whatever is still missing, with every model:
+
+```bash
+umbela-cli apply-ai
+```
+
+It reads the photos on every core and uses an NVIDIA GPU when the ONNX Runtime library is a CUDA build; otherwise the models run on the CPU.
+
+Your own detection and classification models ([format](ai-models.md)) are added with:
+
+```bash
+umbela-cli add-ai-model <model.onnx> --type detection|classification [--name <name>] [-t <threshold>]
+```
+
+The file is encrypted into the library. `add` and `apply-ai` run all of them. In the app you choose which run on all photos; the others run on the photos you select.
+
+It needs ONNX Runtime (set `UMBELA_ORT_LIB` if it is not installed next to the executable) and the search model files, which also serve the phones:
+
+```bash
+sh packaging/fetch-models.sh models
+export UMBELA_SEARCH_MODELS=$PWD/models   # before add, apply-ai and start
 ```
 
 ## 3. Pair your phone
@@ -84,15 +109,7 @@ Starts the server like `start` and also makes it start by itself every time you 
 - Without a keyring (a Linux machine with no Secret Service) `startup` fails and does nothing.
 - Read [Startup at login](security.md#startup-at-login) to know what the saved key gives access to.
 
-## 7. Change your username or password
-
-```bash
-umbela-cli change-credentials
-```
-
-Asks for your current credentials and then for the new username and password. Only the files encrypted with your key (`vault.bin` and `serverKey.bin`) are written again; your photos and the rest are not touched, so it is fast. The server must be stopped first. Paired phones must be given the new credentials in the app.
-
-## 8. Renew the server's credentials
+## 7. Renew the server's credentials
 
 ```bash
 umbela-cli fresh-start
@@ -102,41 +119,25 @@ Gives the server a new `.onion` address, identity and TLS certificate, and forge
 
 The **"Panic: stop server"** button of the app does the same from your phone and stops the server.
 
-## 9. Destroy your Vault
-
-```bash
-umbela-cli self-destroy
-```
-
-Destroys the keys of your Vault. **Your photos cannot be recovered, not even with your password, and this cannot be undone.** The server must be stopped first; it asks for your credentials and then for you to type `destroy`. The encrypted files stay on disk: delete your Vault's folder if you want the space back.
-
-The **"Self-destruct server"** button of the app does the same from your phone, after asking for your username and password, and stops the server.
-
-Read [Emergency actions](security.md#emergency-actions) to know what each one protects and where it stops.
-
 ## Where is my data?
 
 Everything lives in `~/.umbela` (`C:\Users\<you>\.umbela` on Windows). Set the `UMBELA_HOME` environment variable to use another folder. The folder is created for you if it does not exist.
 
 ```text
 ~/.umbela/
-├── .salt                  # Argon2id salt, shared by every Vault in this folder
-└── <random-uuid>/         # One folder per Vault
-    ├── vault.bin          # Encrypted vault configuration (DEK, folders)
-    ├── serverKey.bin      # Encrypted server key (SK) that opens server.bin
-    ├── server.bin         # Encrypted server configuration (Tor key, identity, paired devices)
-    ├── database.db        # Encrypted database (SQLCipher)
-    ├── images/            # Encrypted originals (*.umb)
-    ├── inters/            # Encrypted 1080 px versions (*.umb)
-    ├── thumbs/            # Encrypted 320 px thumbnails (*.umb)
-    └── server.lock, server.pid   # Only while the server runs
+├── .salt                  # Argon2id salt, shared by every user
+├── <uuid>.db              # One row per photo and album, its data encrypted
+├── <uuid>.bin             # Key file: the server key (SK) and the name of server.bin
+├── <uuid>.lock, .pid      # Only while the server runs
+├── server/<uuid>.bin      # server.bin: server configuration (Tor key, identity, paired devices, paths)
+└── files/                 # Encrypted originals, 1080 px versions and thumbnails of every user (*.umb)
 ```
 
-The folder names are random and nothing in them is readable: Umbela finds your Vault by trying your key on each `serverKey.bin`. Back up the whole folder, `.salt` included; without it no password opens the Vaults.
+Every name is random: Umbela finds your Vault by trying your key on each `.bin` key file. Back up the whole folder, `.salt` included; without it no password opens anything.
 
 ## More than one user
 
-Each `create` with a different username or password makes a new, separate Vault in the same folder, with its own keys, `.onion` address and paired phones. The commands open the Vault that matches the credentials you type.
+Each `create` with a different username or password makes a new, separate Vault in the same folder, with its own database, keys, `.onion` address and paired phones. The commands open the Vault that matches the credentials you type.
 
 Every Vault listens on the same local port (`41110`), so only one server can run at a time on the same machine.
 
@@ -149,7 +150,7 @@ umbela-cli [command] [flags]
 
   create                Initializes a new Vault: derives the KEK, generates the
                         Tor keys for the .onion address and creates the
-                        encrypted database.
+                        database.
   add <path>            Imports images or a Google Takeout ZIP into the Vault.
                         Flag: --no-albums  do not create albums.
   pair                  Shows a QR code to authorize a phone. The QR disappears
@@ -157,23 +158,14 @@ umbela-cli [command] [flags]
   start                 Starts Tor and runs the
                         server in the background.
   stop                  Stops the background server and removes the startup.
-  change-credentials    Changes your username and password. The server must be
-                        stopped.
   startup               Starts the server and makes it start every time you
                         log in. The key goes in the system keyring.
   fresh-start           New .onion address and server keys, forgets the paired
                         phones. The server must be stopped.
-  self-destroy          Destroys the keys of the Vault. The photos are lost.
-                        The server must be stopped.
-  add-ai-model <file>   Adds an ONNX model (see AI Models).
-                        Flags: --type, --name, --default, -t/--threshold,
-                        --set-defaults
 ```
 
-`add` imports `.jpg`, `.jpeg`, `.png`, `.heic` and `.webp` files. A photo already in the Vault (same SHA-256) is skipped, but it is still added to the album of its folder (unless `--no-albums`).
+`add` imports `.jpg`, `.jpeg`, `.png`, `.heic` and `.webp` files. A photo already in the Vault (same content) is skipped, but it is still added to the album of its folder (unless `--no-albums`).
 
 | Variable | Purpose |
 |---|---|
-| `UMBELA_HOME` | Folder where the Vaults are stored. Defaults to `~/.umbela`. |
-| `UMBELA_ORT_LIB` | Path to the ONNX Runtime library. Without it Umbela looks next to the executable, then in `/usr/lib/umbela` and `/usr/local/lib/umbela`. |
-| `UMBELA_SEARCH_MODELS` | Folder of the bundled search model. Without it Umbela looks in a `models` folder next to the executable, then in `/usr/lib/umbela/models` and `/usr/local/lib/umbela/models`. |
+| `UMBELA_HOME` | Folder where everything is stored. Defaults to `~/.umbela`. |

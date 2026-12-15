@@ -57,7 +57,7 @@ func RequireAuth(next CommandRun) CommandRun {
 
 		KEK := crypto.DeriveKEK(username, passwordBytes, salt)
 
-        userFolder, err := vault.FindUserFolder(KEK)
+        userFolder, err := vault.FindUser(KEK)
         if err!=nil{
 			return err
 		}

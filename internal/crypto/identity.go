@@ -2,6 +2,7 @@ package crypto
 
 import (
 	"crypto/ecdsa"
+	"crypto/ed25519"
 	"crypto/elliptic"
 	"crypto/hmac"
 	"crypto/rand"
@@ -12,6 +13,7 @@ import (
 )
 
 const identifyContext = "umbela-identify-v2"
+const loginContext = "umbela-login-v1"
 
 // NewTLSCert returns a self-signed certificate and its key, both in DER.
 func NewTLSCert() (cert, key []byte, err error) {
@@ -42,4 +44,19 @@ func IdentityProof(secret, nonce, cert []byte) []byte {
 	mac.Write(nonce)
 	mac.Write(certHash[:])
 	return mac.Sum(nil)
+}
+
+// LoginKey is the signing key of a user, made of the KEK. The server only keeps
+// its public half.
+func LoginKey(KEK []byte) ed25519.PrivateKey {
+	mac := hmac.New(sha256.New, KEK)
+	mac.Write([]byte("login"))
+	return ed25519.NewKeyFromSeed(mac.Sum(nil))
+}
+
+// LoginMessage is what the app signs to log in to this server.
+func LoginMessage(nonce, cert []byte) []byte {
+	certHash := sha256.Sum256(cert)
+	message := append([]byte(loginContext), nonce...)
+	return append(message, certHash[:]...)
 }

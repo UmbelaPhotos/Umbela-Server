@@ -55,11 +55,11 @@ gh release download --repo UmbelaPhotos/Umbela-Server --pattern '*_amd64.deb'
 sudo apt install ./umbela_*_amd64.deb
 ```
 
-The tarball installs still need libvips, OpenSSL and Tor (see the sections below). To check a download, compare it with the SHA-256 shown on the release page.
+The tarball installs still need libvips and Tor (see the sections below). To check a download, compare it with the SHA-256 shown on the release page.
 
 ## Linux
 
-The packages install the `umbela` command system-wide and pull in everything it needs (libvips, OpenSSL and Tor) automatically.
+The packages install the `umbela` command system-wide and pull in everything it needs (libvips and Tor) automatically.
 
 ### Debian / Ubuntu: enable the Tor Project repository first
 
@@ -98,7 +98,7 @@ Use `apt install ./file.deb` rather than `dpkg -i`, which does not download depe
 
 The packages also install the ONNX Runtime library used by the AI models in `/usr/lib/umbela`, and the search model in `/usr/lib/umbela/models`.
 
-If you prefer the plain download (`umbela-cli-linux-<arch>.tar.gz`), install libvips, OpenSSL and Tor (the `tor` package) with your package manager, then:
+If you prefer the plain download (`umbela-cli-linux-<arch>.tar.gz`), install libvips and Tor (the `tor` package) with your package manager, then:
 
 ```bash
 tar -xzf umbela-cli-linux-amd64.tar.gz
@@ -160,12 +160,12 @@ Keep `umbela-cli.exe` together with the other files of the zip: it looks for `to
 
 ## Building from source
 
-You need Go (the version in `go.mod`), a C compiler, `pkg-config`, and the libvips and OpenSSL development packages (`libvips-dev libssl-dev` on Debian, `vips-devel openssl-devel` on Fedora, `libvips openssl` on Arch, `brew install vips pkgconf` on macOS).
+You need Go (the version in `go.mod`), a C compiler, `pkg-config`, and the libvips development package (`libvips-dev` on Debian, `vips-devel` on Fedora, `libvips` on Arch, `brew install vips pkgconf` on macOS).
 
 ```bash
 CGO_ENABLED=1 go build -o umbela-cli ./cmd/umbela-cli
 ```
 
-Face recognition also needs the ONNX Runtime shared library, version 1.31.0 exactly. The official repository on GitHub is no longer available, so the release builds take the library from the official `onnxruntime` wheels on [PyPI](https://pypi.org/project/onnxruntime/1.31.0/#files) and check them against a pinned SHA-256 (see `.github/workflows/release.yml`). Point `UMBELA_ORT_LIB` to the file, or the server will start with face recognition turned off. Umbela turns off ONNX Runtime telemetry on startup.
+Analyzing photos also needs the ONNX Runtime shared library, version 1.31.0 exactly, from the [official releases](https://github.com/microsoft/onnxruntime/releases/tag/v1.31.0); the release builds take it from there and check it against a pinned SHA-256 (see `.github/workflows/release.yml`). Point `UMBELA_ORT_LIB` to the file. Without it `add` still adds the photos, but they are not analyzed. Umbela turns off ONNX Runtime telemetry on startup.
 
 Once it is installed, continue with [Usage](usage.md).

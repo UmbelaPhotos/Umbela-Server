@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package umbela.v1;
+option go_package = "umbela-server/internal/api/pb";
+
+// The server only stores encrypted rows and files: it cannot open them.
+service SyncService {
+  // Rows written after `since`, oldest first.
+  rpc Changes(ChangesRequest) returns (ChangesResponse);
+  // Writes every op, or none when one of them collides.
+  rpc Put(PutRequest) returns (PutResponse);
+  rpc PutFile(PutFileRequest) returns (PutFileResponse);
+  rpc GetFile(GetFileRequest) returns (stream Chunk);
+  // The files of the models the app runs. They are public and not encrypted:
+  // the app checks their SHA-256.
+  rpc GetModel(GetModelRequest) returns (stream Chunk);
+}
+
+message Row {
+  string id = 1;
+  int64 seq = 2;
+  bool deleted = 3;
+  // Encrypted Item, empty when deleted.
+  bytes data = 4;
+}
+
+message ChangesRequest {
+  int64 since = 1;
+  // Max rows; 0 means the server default. The server caps it.
+  int32 limit = 2;
+}
+message ChangesResponse {
+  repeated Row rows = 1;
+  // Highest seq of the server: lower than the client's cursor means the
+  // server went back in time and the client has to start over.
+  int64 last_seq = 2;
+  bool more = 3;
+}
+
+message Op {
+  string id = 1;
+  // seq of the row being replaced; 0 when it must not exist (or was deleted).
+  int64 base_seq = 2;
+  bool deleted = 3;
+  bytes data = 4;
+  // Photos are tracked for the models that have not processed them.
+  bool is_photo = 5;
+}
+message PutRequest {
+  repeated Op ops = 1;
+  // File names to erase once the ops are written.
+  repeated string remove_files = 2;
+}
+message PutResponse {
+  // The new seq of every op; empty when there are conflicts.
+  repeated Row applied = 1;
+  // The current rows of the ops that collided (seq 0: no such row).
+  repeated Row conflicts = 2;
+}
+
+message PutFileRequest {
+  // UUIDv4 chosen by the client.
+  string name = 1;
+  bytes data = 2;
+}
+message PutFileResponse {}
+
+message GetFileRequest {
+  string name = 1;
+}
+message GetModelRequest {
+  string name = 1;
+  // Bytes the app already has: a download cut short goes on from there.
+  int64 offset = 2;
+}
+message Chunk {
+  bytes data = 1;
+}

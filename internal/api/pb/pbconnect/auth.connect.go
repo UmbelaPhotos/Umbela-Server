@@ -35,33 +35,24 @@ const (
 const (
 	// AuthServiceIdentifyProcedure is the fully-qualified name of the AuthService's Identify RPC.
 	AuthServiceIdentifyProcedure = "/umbela.v1.AuthService/Identify"
-	// AuthServiceUnlockProcedure is the fully-qualified name of the AuthService's Unlock RPC.
-	AuthServiceUnlockProcedure = "/umbela.v1.AuthService/Unlock"
-	// AuthServiceGetStatusProcedure is the fully-qualified name of the AuthService's GetStatus RPC.
-	AuthServiceGetStatusProcedure = "/umbela.v1.AuthService/GetStatus"
-	// AuthServiceLockProcedure is the fully-qualified name of the AuthService's Lock RPC.
-	AuthServiceLockProcedure = "/umbela.v1.AuthService/Lock"
+	// AuthServiceChallengeProcedure is the fully-qualified name of the AuthService's Challenge RPC.
+	AuthServiceChallengeProcedure = "/umbela.v1.AuthService/Challenge"
+	// AuthServiceLoginProcedure is the fully-qualified name of the AuthService's Login RPC.
+	AuthServiceLoginProcedure = "/umbela.v1.AuthService/Login"
 	// AuthServiceShutdownProcedure is the fully-qualified name of the AuthService's Shutdown RPC.
 	AuthServiceShutdownProcedure = "/umbela.v1.AuthService/Shutdown"
-	// AuthServiceSelfDestructProcedure is the fully-qualified name of the AuthService's SelfDestruct
-	// RPC.
-	AuthServiceSelfDestructProcedure = "/umbela.v1.AuthService/SelfDestruct"
 )
 
 // AuthServiceClient is a client for the umbela.v1.AuthService service.
 type AuthServiceClient interface {
-	// Prueba la posesión del secreto del servidor (QR)[cite: 11]
+	// Prueba la posesión del secreto del servidor (QR)
 	Identify(context.Context, *connect.Request[pb.IdentifyRequest]) (*connect.Response[pb.IdentifyResponse], error)
-	// Entrega la KEK, desbloquea la RAM y genera el token de sesión[cite: 11]
-	Unlock(context.Context, *connect.Request[pb.UnlockRequest]) (*connect.Response[pb.UnlockResponse], error)
-	// Consulta el estado del Vault y la expiración del token
-	GetStatus(context.Context, *connect.Request[pb.GetStatusRequest]) (*connect.Response[pb.GetStatusResponse], error)
-	// Fuerza el bloqueo inmediato del Vault y destruye tokens en RAM
-	Lock(context.Context, *connect.Request[pb.LockRequest]) (*connect.Response[pb.LockResponse], error)
+	// Número al azar que la app firma para entrar
+	Challenge(context.Context, *connect.Request[pb.ChallengeRequest]) (*connect.Response[pb.ChallengeResponse], error)
+	// Comprueba la firma y entrega el token de sesión
+	Login(context.Context, *connect.Request[pb.LoginRequest]) (*connect.Response[pb.LoginResponse], error)
 	// Botón de pánico: apaga el servidor
 	Shutdown(context.Context, *connect.Request[pb.ShutdownRequest]) (*connect.Response[pb.ShutdownResponse], error)
-	// Autodestrucción: borra las llaves de la bóveda, las fotos ya no se pueden recuperar
-	SelfDestruct(context.Context, *connect.Request[pb.SelfDestructRequest]) (*connect.Response[pb.SelfDestructResponse], error)
 }
 
 // NewAuthServiceClient constructs a client for the umbela.v1.AuthService service. By default, it
@@ -81,22 +72,16 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(authServiceMethods.ByName("Identify")),
 			connect.WithClientOptions(opts...),
 		),
-		unlock: connect.NewClient[pb.UnlockRequest, pb.UnlockResponse](
+		challenge: connect.NewClient[pb.ChallengeRequest, pb.ChallengeResponse](
 			httpClient,
-			baseURL+AuthServiceUnlockProcedure,
-			connect.WithSchema(authServiceMethods.ByName("Unlock")),
+			baseURL+AuthServiceChallengeProcedure,
+			connect.WithSchema(authServiceMethods.ByName("Challenge")),
 			connect.WithClientOptions(opts...),
 		),
-		getStatus: connect.NewClient[pb.GetStatusRequest, pb.GetStatusResponse](
+		login: connect.NewClient[pb.LoginRequest, pb.LoginResponse](
 			httpClient,
-			baseURL+AuthServiceGetStatusProcedure,
-			connect.WithSchema(authServiceMethods.ByName("GetStatus")),
-			connect.WithClientOptions(opts...),
-		),
-		lock: connect.NewClient[pb.LockRequest, pb.LockResponse](
-			httpClient,
-			baseURL+AuthServiceLockProcedure,
-			connect.WithSchema(authServiceMethods.ByName("Lock")),
+			baseURL+AuthServiceLoginProcedure,
+			connect.WithSchema(authServiceMethods.ByName("Login")),
 			connect.WithClientOptions(opts...),
 		),
 		shutdown: connect.NewClient[pb.ShutdownRequest, pb.ShutdownResponse](
@@ -105,23 +90,15 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(authServiceMethods.ByName("Shutdown")),
 			connect.WithClientOptions(opts...),
 		),
-		selfDestruct: connect.NewClient[pb.SelfDestructRequest, pb.SelfDestructResponse](
-			httpClient,
-			baseURL+AuthServiceSelfDestructProcedure,
-			connect.WithSchema(authServiceMethods.ByName("SelfDestruct")),
-			connect.WithClientOptions(opts...),
-		),
 	}
 }
 
 // authServiceClient implements AuthServiceClient.
 type authServiceClient struct {
-	identify     *connect.Client[pb.IdentifyRequest, pb.IdentifyResponse]
-	unlock       *connect.Client[pb.UnlockRequest, pb.UnlockResponse]
-	getStatus    *connect.Client[pb.GetStatusRequest, pb.GetStatusResponse]
-	lock         *connect.Client[pb.LockRequest, pb.LockResponse]
-	shutdown     *connect.Client[pb.ShutdownRequest, pb.ShutdownResponse]
-	selfDestruct *connect.Client[pb.SelfDestructRequest, pb.SelfDestructResponse]
+	identify  *connect.Client[pb.IdentifyRequest, pb.IdentifyResponse]
+	challenge *connect.Client[pb.ChallengeRequest, pb.ChallengeResponse]
+	login     *connect.Client[pb.LoginRequest, pb.LoginResponse]
+	shutdown  *connect.Client[pb.ShutdownRequest, pb.ShutdownResponse]
 }
 
 // Identify calls umbela.v1.AuthService.Identify.
@@ -129,19 +106,14 @@ func (c *authServiceClient) Identify(ctx context.Context, req *connect.Request[p
 	return c.identify.CallUnary(ctx, req)
 }
 
-// Unlock calls umbela.v1.AuthService.Unlock.
-func (c *authServiceClient) Unlock(ctx context.Context, req *connect.Request[pb.UnlockRequest]) (*connect.Response[pb.UnlockResponse], error) {
-	return c.unlock.CallUnary(ctx, req)
+// Challenge calls umbela.v1.AuthService.Challenge.
+func (c *authServiceClient) Challenge(ctx context.Context, req *connect.Request[pb.ChallengeRequest]) (*connect.Response[pb.ChallengeResponse], error) {
+	return c.challenge.CallUnary(ctx, req)
 }
 
-// GetStatus calls umbela.v1.AuthService.GetStatus.
-func (c *authServiceClient) GetStatus(ctx context.Context, req *connect.Request[pb.GetStatusRequest]) (*connect.Response[pb.GetStatusResponse], error) {
-	return c.getStatus.CallUnary(ctx, req)
-}
-
-// Lock calls umbela.v1.AuthService.Lock.
-func (c *authServiceClient) Lock(ctx context.Context, req *connect.Request[pb.LockRequest]) (*connect.Response[pb.LockResponse], error) {
-	return c.lock.CallUnary(ctx, req)
+// Login calls umbela.v1.AuthService.Login.
+func (c *authServiceClient) Login(ctx context.Context, req *connect.Request[pb.LoginRequest]) (*connect.Response[pb.LoginResponse], error) {
+	return c.login.CallUnary(ctx, req)
 }
 
 // Shutdown calls umbela.v1.AuthService.Shutdown.
@@ -149,25 +121,16 @@ func (c *authServiceClient) Shutdown(ctx context.Context, req *connect.Request[p
 	return c.shutdown.CallUnary(ctx, req)
 }
 
-// SelfDestruct calls umbela.v1.AuthService.SelfDestruct.
-func (c *authServiceClient) SelfDestruct(ctx context.Context, req *connect.Request[pb.SelfDestructRequest]) (*connect.Response[pb.SelfDestructResponse], error) {
-	return c.selfDestruct.CallUnary(ctx, req)
-}
-
 // AuthServiceHandler is an implementation of the umbela.v1.AuthService service.
 type AuthServiceHandler interface {
-	// Prueba la posesión del secreto del servidor (QR)[cite: 11]
+	// Prueba la posesión del secreto del servidor (QR)
 	Identify(context.Context, *connect.Request[pb.IdentifyRequest]) (*connect.Response[pb.IdentifyResponse], error)
-	// Entrega la KEK, desbloquea la RAM y genera el token de sesión[cite: 11]
-	Unlock(context.Context, *connect.Request[pb.UnlockRequest]) (*connect.Response[pb.UnlockResponse], error)
-	// Consulta el estado del Vault y la expiración del token
-	GetStatus(context.Context, *connect.Request[pb.GetStatusRequest]) (*connect.Response[pb.GetStatusResponse], error)
-	// Fuerza el bloqueo inmediato del Vault y destruye tokens en RAM
-	Lock(context.Context, *connect.Request[pb.LockRequest]) (*connect.Response[pb.LockResponse], error)
+	// Número al azar que la app firma para entrar
+	Challenge(context.Context, *connect.Request[pb.ChallengeRequest]) (*connect.Response[pb.ChallengeResponse], error)
+	// Comprueba la firma y entrega el token de sesión
+	Login(context.Context, *connect.Request[pb.LoginRequest]) (*connect.Response[pb.LoginResponse], error)
 	// Botón de pánico: apaga el servidor
 	Shutdown(context.Context, *connect.Request[pb.ShutdownRequest]) (*connect.Response[pb.ShutdownResponse], error)
-	// Autodestrucción: borra las llaves de la bóveda, las fotos ya no se pueden recuperar
-	SelfDestruct(context.Context, *connect.Request[pb.SelfDestructRequest]) (*connect.Response[pb.SelfDestructResponse], error)
 }
 
 // NewAuthServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -183,22 +146,16 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(authServiceMethods.ByName("Identify")),
 		connect.WithHandlerOptions(opts...),
 	)
-	authServiceUnlockHandler := connect.NewUnaryHandler(
-		AuthServiceUnlockProcedure,
-		svc.Unlock,
-		connect.WithSchema(authServiceMethods.ByName("Unlock")),
+	authServiceChallengeHandler := connect.NewUnaryHandler(
+		AuthServiceChallengeProcedure,
+		svc.Challenge,
+		connect.WithSchema(authServiceMethods.ByName("Challenge")),
 		connect.WithHandlerOptions(opts...),
 	)
-	authServiceGetStatusHandler := connect.NewUnaryHandler(
-		AuthServiceGetStatusProcedure,
-		svc.GetStatus,
-		connect.WithSchema(authServiceMethods.ByName("GetStatus")),
-		connect.WithHandlerOptions(opts...),
-	)
-	authServiceLockHandler := connect.NewUnaryHandler(
-		AuthServiceLockProcedure,
-		svc.Lock,
-		connect.WithSchema(authServiceMethods.ByName("Lock")),
+	authServiceLoginHandler := connect.NewUnaryHandler(
+		AuthServiceLoginProcedure,
+		svc.Login,
+		connect.WithSchema(authServiceMethods.ByName("Login")),
 		connect.WithHandlerOptions(opts...),
 	)
 	authServiceShutdownHandler := connect.NewUnaryHandler(
@@ -207,26 +164,16 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(authServiceMethods.ByName("Shutdown")),
 		connect.WithHandlerOptions(opts...),
 	)
-	authServiceSelfDestructHandler := connect.NewUnaryHandler(
-		AuthServiceSelfDestructProcedure,
-		svc.SelfDestruct,
-		connect.WithSchema(authServiceMethods.ByName("SelfDestruct")),
-		connect.WithHandlerOptions(opts...),
-	)
 	return "/umbela.v1.AuthService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AuthServiceIdentifyProcedure:
 			authServiceIdentifyHandler.ServeHTTP(w, r)
-		case AuthServiceUnlockProcedure:
-			authServiceUnlockHandler.ServeHTTP(w, r)
-		case AuthServiceGetStatusProcedure:
-			authServiceGetStatusHandler.ServeHTTP(w, r)
-		case AuthServiceLockProcedure:
-			authServiceLockHandler.ServeHTTP(w, r)
+		case AuthServiceChallengeProcedure:
+			authServiceChallengeHandler.ServeHTTP(w, r)
+		case AuthServiceLoginProcedure:
+			authServiceLoginHandler.ServeHTTP(w, r)
 		case AuthServiceShutdownProcedure:
 			authServiceShutdownHandler.ServeHTTP(w, r)
-		case AuthServiceSelfDestructProcedure:
-			authServiceSelfDestructHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -240,22 +187,14 @@ func (UnimplementedAuthServiceHandler) Identify(context.Context, *connect.Reques
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.AuthService.Identify is not implemented"))
 }
 
-func (UnimplementedAuthServiceHandler) Unlock(context.Context, *connect.Request[pb.UnlockRequest]) (*connect.Response[pb.UnlockResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.AuthService.Unlock is not implemented"))
+func (UnimplementedAuthServiceHandler) Challenge(context.Context, *connect.Request[pb.ChallengeRequest]) (*connect.Response[pb.ChallengeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.AuthService.Challenge is not implemented"))
 }
 
-func (UnimplementedAuthServiceHandler) GetStatus(context.Context, *connect.Request[pb.GetStatusRequest]) (*connect.Response[pb.GetStatusResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.AuthService.GetStatus is not implemented"))
-}
-
-func (UnimplementedAuthServiceHandler) Lock(context.Context, *connect.Request[pb.LockRequest]) (*connect.Response[pb.LockResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.AuthService.Lock is not implemented"))
+func (UnimplementedAuthServiceHandler) Login(context.Context, *connect.Request[pb.LoginRequest]) (*connect.Response[pb.LoginResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.AuthService.Login is not implemented"))
 }
 
 func (UnimplementedAuthServiceHandler) Shutdown(context.Context, *connect.Request[pb.ShutdownRequest]) (*connect.Response[pb.ShutdownResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.AuthService.Shutdown is not implemented"))
-}
-
-func (UnimplementedAuthServiceHandler) SelfDestruct(context.Context, *connect.Request[pb.SelfDestructRequest]) (*connect.Response[pb.SelfDestructResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("umbela.v1.AuthService.SelfDestruct is not implemented"))
 }

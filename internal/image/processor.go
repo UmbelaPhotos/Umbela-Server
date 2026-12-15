@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"time"
-	"umbela-server/internal/crypto"
-	"uuid"
 
 	blurhash "github.com/buckket/go-blurhash"
 	"github.com/davidbyttow/govips/v2/vips"
@@ -26,20 +24,18 @@ const (
 
 // ProcessResult has the result of processing an image.
 type ProcessResult struct {
-	InterPath string
-	ThumbPath string // Absolute route to the thumbnail
-	Blurhash  string // Blurhash string
-	Width     int    // Original width of the image
-	Height    int    // Original height of the image
+	Inter    []byte // JPEG of 1080
+	Thumb    []byte // WEBP thumbnail
+	Blurhash string // Blurhash string
+	Width    int    // Original width of the image
+	Height   int    // Original height of the image
 }
 
 // The processor saves the configuration of Govips, so it only starts once.
 type Processor struct {
-	thumbsDir   string // Thumbnails dir
-	thumbWidth  int    // Target width in pixels
-	thumbHeight int    // Target height (0 = proportional to width)
-	interDir    string // Intermediate photo of 1080
-	interWidth  int
+	thumbWidth  int // Target width in pixels
+	thumbHeight int // Target height (0 = proportional to width)
+	interWidth  int // Intermediate photo of 1080
 	interHeight int
 }
 
@@ -65,20 +61,16 @@ type GoogleMetadata struct {
 	} `json:"geoData"`
 }
 
-// NewProcessor initializes Govips and prepares directories
-func NewProcessor(thumbsDir string, interDir string, thumbWidth int, thumbHeight int, interWidth int, interHeight int) (*Processor, error) {
+// NewProcessor initializes Govips
+func NewProcessor(thumbWidth int, thumbHeight int, interWidth int, interHeight int) (*Processor, error) {
 	vips.LoggingSettings(nil, vips.LogLevelError)
 	err := vips.Startup(nil)
 	if err != nil {
 		return nil, fmt.Errorf("starting new process of govips %w", err)
 	}
-	os.MkdirAll(thumbsDir, 0700)
-	os.MkdirAll(interDir, 0700)
 	return &Processor{
-		thumbsDir:   thumbsDir,
 		thumbWidth:  thumbWidth,
 		thumbHeight: thumbHeight,
-		interDir:    interDir,
 		interWidth:  interWidth,
 		interHeight: interHeight,
 	}, nil
@@ -89,20 +81,7 @@ func (p *Processor) Shutdown() {
 	vips.Shutdown()
 }
 
-func (p *Processor) SaveImage(filePath string, imageBytes []byte, DEK []byte) error {
-	encryptedBytes, err := crypto.EncryptGCM(imageBytes, DEK)
-	if err != nil {
-		return fmt.Errorf("encrypting image: %w", err)
-	}
-
-	err = os.WriteFile(filePath, encryptedBytes, 0600)
-	if err != nil {
-		return fmt.Errorf("writing file: %w", err)
-	}
-	return nil
-}
-
-func (p *Processor) GenerateImageVersions(imageBytes []byte, DEK []byte) (*ProcessResult, error) {
+func (p *Processor) GenerateImageVersions(imageBytes []byte) (*ProcessResult, error) {
 	vipsImage, err := vips.NewImageFromBuffer(imageBytes)
 	if err != nil {
 		return nil, fmt.Errorf("opening image with govips: %w", err)
@@ -123,30 +102,29 @@ func (p *Processor) GenerateImageVersions(imageBytes []byte, DEK []byte) (*Proce
 	// Reducing the image with Lanczos3 algorithm
 	// First to 1080
 	scale := float64(p.interWidth) / float64(originalWidth)
-	interPath, err := p.GenerateImage(vipsImage, scale, p.interDir, 80, FormatJPEG, DEK)
+	inter, err := p.GenerateImage(vipsImage, scale, 80, FormatJPEG)
 	if err != nil {
 		return nil, fmt.Errorf("generating intermediate version: %w", err)
 	}
 
 	scale = float64(p.thumbWidth) / float64(p.interWidth)
-	thumbPath, err := p.GenerateImage(vipsImage, scale, p.thumbsDir, 50, FormatWEBP, DEK)
+	thumb, err := p.GenerateImage(vipsImage, scale, 50, FormatWEBP)
 	if err != nil {
-		os.Remove(interPath)
 		return nil, fmt.Errorf("generating thumnail version: %w", err)
 	}
 
 	return &ProcessResult{
-		InterPath: interPath,
-		ThumbPath: thumbPath,
-		Blurhash:  imageBlurhash,
-		Width:     originalWidth,
-		Height:    originalHeight,
+		Inter:    inter,
+		Thumb:    thumb,
+		Blurhash: imageBlurhash,
+		Width:    originalWidth,
+		Height:   originalHeight,
 	}, nil
 }
 
-func (p *Processor) GenerateImage(vipsImage *vips.ImageRef, scale float64, dir string, quality int, format Format, DEK []byte) (string, error) {
+func (p *Processor) GenerateImage(vipsImage *vips.ImageRef, scale float64, quality int, format Format) ([]byte, error) {
 	if err := vipsImage.Resize(scale, vips.KernelLanczos3); err != nil {
-		return "", fmt.Errorf("scaling: %w", err)
+		return nil, fmt.Errorf("scaling: %w", err)
 	}
 
 	var (
@@ -168,21 +146,14 @@ func (p *Processor) GenerateImage(vipsImage *vips.ImageRef, scale float64, dir s
 		imgBytes, _, err = vipsImage.ExportJpeg(ep)
 
 	default:
-		return "", fmt.Errorf("unsupported image format: %v", format)
+		return nil, fmt.Errorf("unsupported image format: %v", format)
 	}
 
 	if err != nil {
-		return "", fmt.Errorf("exporting image (%v): %w", format, err)
+		return nil, fmt.Errorf("exporting image (%v): %w", format, err)
 	}
 
-	randomFileName := uuid.NewV4().String()
-	imagePath := filepath.Join(dir, randomFileName+".umb")
-
-	if err := p.SaveImage(imagePath, imgBytes, DEK); err != nil {
-		return "", fmt.Errorf("saving encrypted image: %w", err)
-	}
-
-	return imagePath, nil
+	return imgBytes, nil
 }
 
 func GenerateBlurhash(vipsImage *vips.ImageRef, originalWidth int) (string, error) {
@@ -269,40 +240,6 @@ func ExtractEXIF(srcPath string) (*EXIFData, error) {
 	}
 
 	return imageMetadata, nil
-}
-
-// ExtractEXIFFromBytes reads the metadata of an image in memory. CapturedAt is 0
-// when the image has no date.
-func ExtractEXIFFromBytes(data []byte, title string) *EXIFData {
-	imageMetadata := &EXIFData{Title: title}
-
-	x, err := exif.Decode(bytes.NewReader(data))
-	if err != nil {
-		return imageMetadata
-	}
-
-	if lat, lon, err := x.LatLong(); err == nil {
-		imageMetadata.Latitude = lat
-		imageMetadata.Longitude = lon
-	}
-
-	if capturedAt, err := x.DateTime(); err == nil && !capturedAt.IsZero() {
-		imageMetadata.CapturedAt = capturedAt.Unix()
-	}
-
-	if descTag, err := x.Get(exif.ImageDescription); err == nil {
-		if val, err := descTag.StringVal(); err == nil {
-			imageMetadata.Description = val
-		}
-	}
-
-	if artistTag, err := x.Get(exif.Artist); err == nil {
-		if val, err := artistTag.StringVal(); err == nil {
-			imageMetadata.Artist = val
-		}
-	}
-
-	return imageMetadata
 }
 
 // This only works with Google Takout's json format

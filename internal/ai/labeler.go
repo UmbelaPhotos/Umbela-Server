@@ -1,66 +1,68 @@
+// Package ai runs the detection and classification models the user adds.
 package ai
 
 import (
-	"cmp"
-	"context"
+	"errors"
 	"image"
-	"time"
 
-	"umbela-server/internal/models"
-	"umbela-server/internal/storage"
+	pb "umbela-server/internal/api/pb"
 )
 
-// labeler runs a detection or classification model over photos, one at a time.
-type labeler struct {
-	yolo  *yolo
-	model *models.AIModel
-	repo  *storage.AIRepository
+// Labeler runs one of those models over photos.
+type Labeler struct {
+	yolo      *yolo
+	detection bool
 }
 
-// loadLabeler loads a detection or classification model.
-func loadLabeler(m *models.AIModel, repo *storage.AIRepository) (*labeler, error) {
-	task, threshold := "detect", float32(detectionThreshold)
-	if m.Type == models.ModelClassification {
-		task, threshold = "classify", classificationThreshold
+// NewLabeler loads an Ultralytics detection or classification model exported
+// to ONNX. A zero threshold means the usual one of its kind.
+func NewLabeler(model []byte, detection bool, threshold float32) (*Labeler, error) {
+	task, usual := "classify", float32(classificationThreshold)
+	if detection {
+		task, usual = "detect", detectionThreshold
 	}
-	data, err := readModel(m)
+	y, err := loadYolo(model, task)
 	if err != nil {
 		return nil, err
 	}
-	y, err := loadYolo(data, task)
-	if err != nil {
-		return nil, err
+	if y.threshold = threshold; threshold == 0 {
+		y.threshold = usual
 	}
-	y.threshold = cmp.Or(float32(m.Threshold), threshold)
-	return &labeler{yolo: y, model: m, repo: repo}, nil
+	return &Labeler{yolo: y, detection: detection}, nil
 }
 
-// Process saves what the model sees in a photo. A nil img is a photo that could
-// not be read: it is only marked, so it is not retried forever.
-func (l *labeler) Process(ctx context.Context, photoID string, img image.Image) error {
-	result := storage.ModelResult{
-		Run: models.ModelRun{PhotoID: photoID, ModelHash: l.model.Hash, RanAt: time.Now().Unix()},
+// Item describes the model, without its file.
+func (l *Labeler) Item() *pb.ModelItem {
+	return &pb.ModelItem{
+		Detection:   l.detection,
+		Threshold:   l.yolo.threshold,
+		InputWidth:  int32(l.yolo.width),
+		InputHeight: int32(l.yolo.height),
+		Labels:      l.yolo.names,
 	}
-	if img != nil {
-		var err error
-		if result.Detections, result.Classifications, err = l.analyze(img); err != nil {
-			return err
-		}
-	}
-	return l.repo.SaveResult(ctx, result)
 }
 
-func (l *labeler) analyze(img image.Image) (d []*models.PhotoDetection, c []*models.PhotoClassification, err error) {
-	if l.model.Type == models.ModelDetection {
-		d, err = l.yolo.detect(img)
+// Check runs the model over a blank picture to validate its output.
+func (l *Labeler) Check() error {
+	if l.yolo.width <= 0 || l.yolo.height <= 0 {
+		return errors.New("the model has no input size")
+	}
+	_, err := l.Analyze(image.NewRGBA(image.Rect(0, 0, l.yolo.width, l.yolo.height)))
+	return err
+}
+
+// Analyze returns what the model sees in a photo.
+func (l *Labeler) Analyze(img image.Image) (*pb.ModelResult, error) {
+	result := &pb.ModelResult{}
+	var err error
+	if l.detection {
+		result.Objects, err = l.yolo.detect(img)
 	} else {
-		c, err = l.yolo.classify(img)
+		result.Classes, err = l.yolo.classify(img)
 	}
-	return d, c, err
+	return result, err
 }
 
-func (l *labeler) Finish(context.Context) error { return nil }
-
-func (l *labeler) Close() {
+func (l *Labeler) Close() {
 	l.yolo.close()
 }

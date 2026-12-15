@@ -2,8 +2,10 @@ package server
 
 import (
 	"context"
+	"crypto/ed25519"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -14,26 +16,33 @@ import (
 	"umbela-server/internal/config"
 	"umbela-server/internal/crypto"
 	"umbela-server/internal/tor"
-	"umbela-server/internal/vault"
+)
+
+// How long a challenge can be signed, and how many wait at once.
+const (
+	challengeTTL  = 2 * time.Minute
+	maxChallenges = 1000
 )
 
 type AuthServer struct {
-	v        *vault.Vault
 	sessions *auth.SessionStore
-	lock     *autolock
 	cfg      *config.ServerConfig
 	sk       []byte
 	shutdown context.CancelFunc
+
+	mu         sync.Mutex
+	challenges map[string]time.Time // expiry by nonce
+	// One wrong signature per second: passwords cannot be tried faster.
+	failures sync.Mutex
 }
 
-func NewAuthServer(v *vault.Vault, sessions *auth.SessionStore, lock *autolock, cfg *config.ServerConfig, sk []byte, shutdown context.CancelFunc) *AuthServer {
+func NewAuthServer(sessions *auth.SessionStore, cfg *config.ServerConfig, sk []byte, shutdown context.CancelFunc) *AuthServer {
 	return &AuthServer{
-		v:        v,
-		sessions: sessions,
-		lock:     lock,
-		cfg:      cfg,
-		sk:       sk,
-		shutdown: shutdown,
+		sessions:   sessions,
+		cfg:        cfg,
+		sk:         sk,
+		shutdown:   shutdown,
+		challenges: map[string]time.Time{},
 	}
 }
 
@@ -48,65 +57,55 @@ func (s *AuthServer) Identify(ctx context.Context, req *connect.Request[pb.Ident
 	return connect.NewResponse(&pb.IdentifyResponse{Signature: proof}), nil
 }
 
-func (s *AuthServer) Unlock(ctx context.Context, req *connect.Request[pb.UnlockRequest]) (*connect.Response[pb.UnlockResponse], error) {
-	kek := req.Msg.GetKek()
-	if len(kek) == 0 {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("KEK vacía"))
+func (s *AuthServer) Challenge(ctx context.Context, req *connect.Request[pb.ChallengeRequest]) (*connect.Response[pb.ChallengeResponse], error) {
+	nonce, err := crypto.RandomBytes(32)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
-	// The KEK is wiped right after opening the vault.
-	token, expiresAt, err := s.lock.unlock(kek)
-	crypto.CleanBytes(kek)
-	if err != nil {
-		if errors.Is(err, vault.ErrInvalidPassword) {
-			return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("KEK incorrecta"))
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now()
+	for old, expires := range s.challenges {
+		// When full any of them makes room.
+		if now.After(expires) || len(s.challenges) >= maxChallenges {
+			delete(s.challenges, old)
 		}
-		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	s.challenges[string(nonce)] = now.Add(challengeTTL)
+
+	return connect.NewResponse(&pb.ChallengeResponse{Nonce: nonce}), nil
+}
+
+func (s *AuthServer) Login(ctx context.Context, req *connect.Request[pb.LoginRequest]) (*connect.Response[pb.LoginResponse], error) {
+	nonce := req.Msg.GetNonce()
+
+	// A challenge is good for one try.
+	s.mu.Lock()
+	expires, ok := s.challenges[string(nonce)]
+	delete(s.challenges, string(nonce))
+	s.mu.Unlock()
+	if !ok || time.Now().After(expires) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("reto no válido o expirado"))
 	}
 
-	return connect.NewResponse(&pb.UnlockResponse{
-		SessionToken:  token,
-		ExpiresAtUnix: expiresAt.Unix(),
-	}), nil
-}
-
-func (s *AuthServer) GetStatus(ctx context.Context, req *connect.Request[pb.GetStatusRequest]) (*connect.Response[pb.GetStatusResponse], error) {
-	unlocked := s.v.Unlocked()
-	return connect.NewResponse(&pb.GetStatusResponse{IsUnlocked: unlocked}), nil
-}
-
-func (s *AuthServer) Lock(ctx context.Context, req *connect.Request[pb.LockRequest]) (*connect.Response[pb.LockResponse], error) {
-	s.sessions.DestroyAll()
-	if err := s.v.Lock(); err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+	if len(s.cfg.LoginKey) != ed25519.PublicKeySize ||
+		!ed25519.Verify(s.cfg.LoginKey, crypto.LoginMessage(nonce, s.cfg.TLSCert), req.Msg.GetSignature()) {
+		s.failures.Lock()
+		time.Sleep(time.Second)
+		s.failures.Unlock()
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("contraseña incorrecta"))
 	}
-	return connect.NewResponse(&pb.LockResponse{Success: true}), nil
-}
 
-func (s *AuthServer) SelfDestruct(ctx context.Context, req *connect.Request[pb.SelfDestructRequest]) (*connect.Response[pb.SelfDestructResponse], error) {
-	// Solo quien sabe la contraseña puede destruir, no basta con el token.
-	kek := req.Msg.GetKek()
-	serverKeyCfg, err := config.LoadServerKeyConfig(s.cfg.DataDir, kek)
-	crypto.CleanBytes(kek)
+	token, _, err := s.sessions.Create(auth.SessionTTL)
 	if err != nil {
-		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("KEK incorrecta"))
-	}
-	crypto.CleanBytes(serverKeyCfg.SK, serverKeyCfg.PreSK)
-
-	defer time.AfterFunc(time.Second, s.shutdown)
-
-	if err := autostart.Disable(s.cfg.DataDir); err != nil {
-		fmt.Printf("removing startup: %v\n", err)
-	}
-	s.sessions.DestroyAll()
-	if err := s.v.Lock(); err != nil {
-		fmt.Printf("locking the vault: %v\n", err)
-	}
-	if err := config.DestroyKeys(s.cfg.DataDir); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
-	return connect.NewResponse(&pb.SelfDestructResponse{}), nil
+	return connect.NewResponse(&pb.LoginResponse{
+		SessionToken:     token,
+		ExpiresInSeconds: int64(auth.SessionTTL.Seconds()),
+	}), nil
 }
 
 func (s *AuthServer) Shutdown(ctx context.Context, req *connect.Request[pb.ShutdownRequest]) (*connect.Response[pb.ShutdownResponse], error) {

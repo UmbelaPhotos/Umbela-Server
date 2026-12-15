@@ -26,12 +26,6 @@ type FileGroup struct {
 	ImagePaths []string
 	JSONPath   string
 	Album      string
-
-	// CapturedAt is used when the file carries no date of its own.
-	CapturedAt int64
-
-	// Data holds the image when it is already in memory (a phone upload).
-	Data []byte
 }
 
 func ScanDirectory(root string, extractDir string, lastDirIsAlbum bool) ([]*FileGroup, error) {

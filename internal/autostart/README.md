@@ -10,7 +10,7 @@ startup (with credentials)             at every login
   register the startup program ───────▶  reads the keyring ──▶ daemon.Spawn ──▶ background server
 ```
 
-What goes in the keyring is the same package `start` sends to the background server through `stdin`: the SK, the previous SK if a rotation was left half done, and the Vault's folder. The background server (`runDaemon` in `cmd/umbela-cli/cmd/start.go`) does not know where it came from. `stop` calls `Disable`, which removes both the keyring entry and the startup program.
+What goes in the keyring is the same package `start` sends to the background server through `stdin`: the SK, the previous SK if a rotation was left half done, and the name of `server.bin`. The background server (`runDaemon` in `cmd/umbela-cli/cmd/start.go`) does not know where it came from. `stop` calls `Disable`, which removes both the keyring entry and the startup program.
 
 ## Files
 

@@ -4,12 +4,12 @@
 
 # Umbela Server
 
-**Self-hosted photo library, encrypted at rest, with local AI, served only over Tor.**
+**Self-hosted photo library, encrypted end to end, served only over Tor.**
 
 An alternative to Google Photos and Apple Photos that runs on your own computer: your photos, their metadata and your faces never leave it.
 
 ![Go](https://img.shields.io/badge/Go-00ADD8?logo=go&logoColor=white)
-![SQLCipher](https://img.shields.io/badge/SQLCipher-WAL-003B57?logo=sqlite&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite&logoColor=white)
 ![Tor](https://img.shields.io/badge/Tor-Hidden%20Service%20v3-7D4698?logo=torproject&logoColor=white)
 ![Encryption](https://img.shields.io/badge/AES--256--GCM-Argon2id-success)
 ![Privacy](https://img.shields.io/badge/Privacy-First-blueviolet)
@@ -23,10 +23,10 @@ An alternative to Google Photos and Apple Photos that runs on your own computer:
 
 Umbela is a server for your photo library and the [Umbela app](https://github.com/UmbelaPhotos/Umbela-App) is how you browse it from your phone, from anywhere, without opening a port or trusting a cloud.
 
-- **Your library:** timeline by month, albums, favorites and the people in your photos.
-- **Search** by sentence ("dog on the beach"), filtered by person if you want.
+- **Your library:** timeline by month, albums, places, favorites and a trash.
+- **End to end encrypted:** the server stores your photos and their data without being able to open them.
 - **Backup** of your phone's photos, and import of folders or a **Google Takeout** export.
-- **Your own AI models:** add ONNX detectors and classifiers, and see their results in the app.
+- **AI:** people, search by sentence and your own detection and classification models, see [AI in Umbela](#ai-in-umbela).
 
 No cloud. No open ports. No public DNS.
 
@@ -36,23 +36,20 @@ No cloud. No open ports. No public DNS.
 
 | Feature | Description |
 |---|---|
-| **Encrypted at rest** | The database (SQLCipher), every image version and the configuration are encrypted with keys derived from your password (Argon2id, AES-256-GCM). A copied disk or a stopped server reveals nothing. |
-| **Keys only in RAM** | The password never touches the disk; the keys live in memory while the server is unlocked and are erased when you lock it from the app. |
+| **End to end encrypted** | The app and `umbela-cli add` encrypt the photos and their metadata with keys derived from your password (Argon2id, AES-256-GCM). The server never receives them. |
 | **Tor-native** | Umbela launches and controls Tor and publishes a v3 onion service. Only the phones you paired can reach it (client authorization). One hop mode makes it fast, at the cost of not hiding the server's IP. |
-| **Emergency actions** | From the phone or the terminal: renew the onion address and server keys, or destroy the keys of the library so nobody can open it again. |
-| **Private AI** | Faces, people and search vectors are computed on your computer and stored inside the encrypted database. |
-| **Simple install** | One Go executable plus ONNX Runtime and the search model. The packages bring libvips, OpenSSL and Tor; the Windows zip brings everything. |
+| **Emergency actions** | From the phone or the terminal: renew the onion address and server keys. |
+| **Simple install** | One Go executable. The packages bring libvips and Tor; the Windows zip brings everything. |
 
-While the server is unlocked it decrypts your photos to show them and to analyze them, so the computer that runs it must be yours. What is protected, and what is not, is in [Security](docs/security.md).
+The server only answers a paired phone that also proves it knows the password. What is protected, and what is not, is in [Security](docs/security.md).
 
 ## AI in Umbela
 
-All the models run on the user's own computer, on CPU, with ONNX Runtime. No photo, face or search leaves it.
+The server cannot read the library, so the models run with your key: on your computer (`umbela-cli add` and `apply-ai`) or in the app on your phone, with ONNX Runtime. No photo, face or search leaves them.
 
 - **People:** faces are detected with YuNet, described with AdaFace (IR-18) and grouped by person.
-- **Search:** SigLIP 2 finds photos from a sentence, with an optional filter by person.
-- **Your own models:** `umbela-cli add-ai-model` adds face, search, detection and classification ONNX models (see [AI Models](docs/ai-models.md)).
-- **One background worker** analyzes the library in small batches, and the app shows the boxes and labels and turns models on or off.
+- **Search:** CLIP ViT-B/32, with its multilingual text model, finds photos from a sentence in the app, with an optional filter by person.
+- **Your own models:** `umbela-cli add-ai-model` adds detection and classification ONNX models (see [AI Models](docs/ai-models.md)). The app shows their boxes and labels, and runs them on all photos or on those you select.
 
 As a demonstration we added a YOLO26n face detector that we trained and two retinopathy classifiers.
 
@@ -93,7 +90,7 @@ Every command asks for your username and password, never on the command line. Th
 | [Installation](docs/install.md) | Downloads, Linux packages, macOS, Windows and building from source. |
 | [Usage](docs/usage.md) | Each command, where your data lives, several users and environment variables. |
 | [AI Models](docs/ai-models.md) | Adding your own ONNX models and the format each type needs. |
-| [Security](docs/security.md) | Keys, encryption, Tor, one hop mode, pairing and known limits. |
+| [Security](docs/security.md) | Keys, end to end encryption, Tor, one hop mode, pairing and known limits. |
 
 ## Project structure
 
@@ -101,22 +98,21 @@ Each folder with a design worth explaining has its own README.
 
 | Path | Responsibility |
 |---|---|
-| `cmd/umbela-cli` | [Cobra](https://github.com/spf13/cobra) CLI: `create`, `add`, `pair`, `start`, `stop`, `startup`, `fresh-start`, `self-destroy` and `add-ai-model`. |
-| [`internal/vault`](internal/vault/README.md) | A user's library: unlocking, locking and every operation the API offers. |
-| [`internal/crypto`](internal/crypto/README.md) | Argon2id, AES-256-GCM, hashes and memory cleaning. |
+| `cmd/umbela-cli` | [Cobra](https://github.com/spf13/cobra) CLI: `create`, `add`, `pair`, `start`, `stop`, `startup` and `fresh-start`. |
+| [`internal/vault`](internal/vault/README.md) | A user's encrypted rows and files, and `add`. |
+| [`internal/crypto`](internal/crypto/README.md) | Argon2id, AES-256-GCM, the encrypted format (the same as the app's), hashes and memory cleaning. |
 | [`internal/tor`](internal/tor/README.md) | Embedded Tor, the `.onion` service and one hop mode. |
-| [`internal/api`](internal/api/README.md) | The Connect API, its contract and the session check. |
-| [`internal/ingestion`](internal/ingestion/README.md) | Importing folders, Takeout ZIPs and phone uploads. |
-| [`internal/db`](internal/db/README.md) | The SQLCipher database and its tables. |
+| [`internal/api`](internal/api/README.md) | The Connect API and its contract. |
+| [`internal/ingestion`](internal/ingestion/README.md) | Reading and processing folders and Takeout ZIPs. |
+| [`internal/db`](internal/db/README.md) | The SQLite database. |
 | [`internal/faces`](internal/faces/README.md) | Face detection, recognition and grouping into people. |
-| [`internal/ai`](internal/ai/README.md) | The background worker, search and your own models. |
-| `internal/auth` | Session tokens and the KEK kept in RAM. |
-| `internal/config` | The encrypted `vault.bin`, `serverKey.bin` and `server.bin`, and the Umbela folder. |
+| [`internal/ai`](internal/ai/README.md) | Your own detection and classification models. |
+| `internal/config` | The encrypted key file and `server.bin`, and the Umbela folder. |
 | `internal/daemon` | Running the server in the background and stopping it. |
 | [`internal/autostart`](internal/autostart/README.md) | Starting the server at login, with its key in the system keyring. |
 | `internal/image` | libvips: thumbnails, intermediate versions, blurhash and EXIF. |
 | `internal/models`, `internal/storage` | Database structs and the queries over them. |
-| `internal/search` | SigLIP 2 vectors for text search. |
+| `internal/search` | CLIP vectors of the photos, for text search. |
 | [`packaging`](packaging/README.md) | Linux packages and the pinned downloads of the releases. |
 
 ## Tech stack
@@ -126,7 +122,7 @@ Each folder with a design worth explaining has its own README.
 | **Language** | [Go](https://go.dev/) |
 | **CLI framework** | [Cobra](https://github.com/spf13/cobra) |
 | **API** | [Connect](https://connectrpc.com) and Protocol Buffers |
-| **Database** | SQLCipher (SQLite, WAL mode) with [Bun](https://github.com/uptrace/bun) |
+| **Database** | SQLite (WAL mode) with [Bun](https://github.com/uptrace/bun) |
 | **Images** | [libvips](https://www.libvips.org) through govips |
 | **AI** | [ONNX Runtime](https://onnxruntime.ai) through onnxruntime_go |
 | **Networking** | [Bine](https://github.com/cretz/bine) driving the `tor` executable |

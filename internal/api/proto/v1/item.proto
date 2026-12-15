@@ -1,0 +1,108 @@
+syntax = "proto3";
+
+package umbela.v1;
+option go_package = "umbela-server/internal/api/pb";
+
+// What goes inside the encrypted data of a row. The server never reads it.
+message Item {
+  oneof kind {
+    PhotoItem photo = 2;
+    AlbumItem album = 3;
+    PersonItem person = 4;
+    ModelItem model = 5;
+  }
+}
+
+message PhotoItem {
+  string filename = 1;
+  string title = 2;
+  string description = 3;
+  string artist = 4;
+  int32 width = 5;
+  int32 height = 6;
+  int64 captured_at = 7;
+  double latitude = 8;
+  double longitude = 9;
+  string blurhash = 10;
+  int64 added_at = 11;
+  bool favorite = 12;
+  // Unix time it went to the trash, 0 when it is not there.
+  int64 trashed_at = 13;
+  repeated string album_ids = 14;
+  // Names of the encrypted files.
+  string thumb_name = 15;
+  string inter_name = 16;
+  string orig_name = 17;
+  // What the models found, by the phone or the CLI that added it. The model
+  // that did it is empty while pending. Vectors are float32, little endian.
+  string search_model = 18;
+  bytes search_vector = 19;
+  string face_model = 20;
+  repeated FaceInPhoto faces = 21;
+  // One for each model of the user that has looked at the photo.
+  repeated ModelResult model_results = 22;
+}
+
+// A face of a photo. The box goes from 0 to 1 over the upright photo.
+message FaceInPhoto {
+  string person_id = 1;
+  float min_x = 2;
+  float min_y = 3;
+  float max_x = 4;
+  float max_y = 5;
+  float confidence = 6;
+  bytes embedding = 7;
+}
+
+message ModelResult {
+  string model_id = 1;
+  // What a detector found, or else a classifier.
+  repeated FoundObject objects = 2;
+  repeated FoundClass classes = 3;
+}
+
+// The box goes from 0 to 1 over the upright photo.
+message FoundObject {
+  string label = 1;
+  float confidence = 2;
+  float min_x = 3;
+  float min_y = 4;
+  float max_x = 5;
+  float max_y = 6;
+}
+
+message FoundClass {
+  string label = 1;
+  float confidence = 2;
+}
+
+// A detection or classification model the user added. Its file is encrypted in
+// parts of part_size bytes, the last one shorter.
+message ModelItem {
+  string name = 1;
+  // A detector, or else a classifier.
+  bool detection = 2;
+  string sha256 = 3;
+  int64 size = 4;
+  int32 part_size = 5;
+  repeated string part_names = 6;
+  // Minimum score of a result.
+  float threshold = 7;
+  int32 input_width = 8;
+  int32 input_height = 9;
+  repeated string labels = 10;
+}
+
+// A group of faces of the same individual.
+message PersonItem {
+  // Empty until the user names them.
+  string name = 1;
+  string cover_photo_id = 2;
+}
+
+message AlbumItem {
+  string name = 1;
+  string description = 2;
+  string cover_photo_id = 3;
+  int64 updated_at = 4;
+}

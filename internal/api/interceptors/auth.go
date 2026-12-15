@@ -55,7 +55,8 @@ func (i *AuthInterceptor) WrapStreamingClient(next connect.StreamingClientFunc) 
 
 func isPublicProcedure(procedure string) bool {
 	return procedure == "/umbela.v1.AuthService/Identify" ||
-		procedure == "/umbela.v1.AuthService/Unlock"
+		procedure == "/umbela.v1.AuthService/Challenge" ||
+		procedure == "/umbela.v1.AuthService/Login"
 }
 
 func extractBearerToken(authHeader string) string {

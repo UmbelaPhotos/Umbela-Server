@@ -71,11 +71,16 @@ func loadYolo(model []byte, task string) (*yolo, error) {
 		}
 	}
 
+	options, err := faces.SessionOptions()
+	if err != nil {
+		return nil, err
+	}
+	defer options.Destroy()
 	y.session, err = ort.NewDynamicAdvancedSessionWithONNXData(
 		model,
 		[]string{inputs[0].Name},
 		[]string{outputs[0].Name},
-		nil,
+		options,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("creating session: %w", err)

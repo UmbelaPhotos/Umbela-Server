@@ -69,3 +69,4 @@ internal/vault/database_test.go
 
 # Modelo de búsqueda: lo descarga packaging/fetch-models.sh
 internal/search/models/
+/models/

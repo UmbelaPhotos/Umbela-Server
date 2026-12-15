@@ -1,5 +1,7 @@
 # faces
 
+> **Not running in this version**, see [internal/ai](../ai/README.md).
+
 Finds the faces in a photo and groups them by person. Everything runs locally with [ONNX Runtime](https://onnxruntime.ai) through `onnxruntime_go`.
 
 ## Pipeline

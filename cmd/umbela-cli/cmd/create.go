@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bufio"
+	"crypto/ed25519"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -54,23 +55,17 @@ func CreateProfile(cmd *cobra.Command, args []string) error {
 	defer crypto.CleanBytes(passwordBytes, confirmPasswordBytes, KEK, salt)
 
 	// Check if there is already a user with that username and password combination
-	_, err = vault.FindUserFolder(KEK)
+	_, err = vault.FindUser(KEK)
 	if err == nil {
 		return vault.ErrUserAlreadyExists
 	}
 
-	folderName := uuid.NewV4().String()
 	baseDir, err := config.UmbelaDir()
 	if err != nil {
 		return err
 	}
 
-	userPath := filepath.Join(baseDir, folderName)
-
-	vaultCfg, err := config.DefaultVaultConfig(userPath)
-	if err!=nil{
-		return err
-	}
+	userPath := filepath.Join(baseDir, uuid.NewV4().String())
 
 	serverKeyCfg, err := config.DefaultServerKeyConfig(userPath)
 	if err!=nil{
@@ -81,17 +76,8 @@ func CreateProfile(cmd *cobra.Command, args []string) error {
 	if err!=nil{
 		return err
 	}
-
-	userVault := vault.NewVault(userPath, vaultCfg)
-	if err = userVault.SetUp(); err != nil {
-		userVault.ShutDown()
-		return err
-	}
-	defer func() {
-		if err := userVault.ShutDown(); err != nil {
-			fmt.Printf("closing vault: %v\n", err)
-		}
-	}()
+	serverCfg.Path = serverKeyCfg.ServerPath
+	serverCfg.LoginKey = crypto.LoginKey(KEK).Public().(ed25519.PublicKey)
 
 	torController, err := tor.NewController(serverCfg)
 	if err != nil {
@@ -102,8 +88,12 @@ func CreateProfile(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	err = vaultCfg.Save(KEK)
-	if err != nil{
+	// The database, empty until the first photo.
+	userVault := vault.NewVault(serverCfg.DBPath, serverCfg.FilesDir)
+	if err := userVault.SetUp(); err != nil {
+		return err
+	}
+	if err := userVault.ShutDown(); err != nil {
 		return err
 	}
 

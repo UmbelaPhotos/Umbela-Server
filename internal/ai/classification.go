@@ -7,7 +7,7 @@ import (
 	"math"
 	"slices"
 
-	"umbela-server/internal/models"
+	pb "umbela-server/internal/api/pb"
 
 	"golang.org/x/image/draw"
 )
@@ -18,7 +18,7 @@ const (
 )
 
 // classify returns the most likely classes of a photo, best first.
-func (y *yolo) classify(img image.Image) ([]*models.PhotoClassification, error) {
+func (y *yolo) classify(img image.Image) ([]*pb.FoundClass, error) {
 	// The center of the photo, with the aspect ratio of the input, fills it.
 	b := img.Bounds()
 	scale := math.Max(float64(y.width)/float64(b.Dx()), float64(y.height)/float64(b.Dy()))
@@ -38,12 +38,12 @@ func (y *yolo) classify(img image.Image) ([]*models.PhotoClassification, error) 
 		return nil, fmt.Errorf("model output has shape %v, expected 1x%d", shape, len(y.names))
 	}
 
-	var classes []*models.PhotoClassification
+	var classes []*pb.FoundClass
 	for i, p := range out {
 		if p >= y.threshold {
-			classes = append(classes, &models.PhotoClassification{ClassID: i, Label: y.names[i], Confidence: float64(p)})
+			classes = append(classes, &pb.FoundClass{Label: y.names[i], Confidence: p})
 		}
 	}
-	slices.SortStableFunc(classes, func(a, b *models.PhotoClassification) int { return cmp.Compare(b.Confidence, a.Confidence) })
+	slices.SortStableFunc(classes, func(a, b *pb.FoundClass) int { return cmp.Compare(b.Confidence, a.Confidence) })
 	return classes[:min(len(classes), maxClasses)], nil
 }

@@ -54,7 +54,7 @@ func EnableStartup(cmd *cobra.Command, args []string) error {
 	}
 	defer crypto.CleanBytes(serverKeyCfg.SK, serverKeyCfg.PreSK)
 
-	serverCfg, err := config.LoadServerConfig(secrets.VaultPath, serverKeyCfg.SK, serverKeyCfg.PreSK)
+	serverCfg, err := config.LoadServerConfig(serverKeyCfg.ServerPath, serverKeyCfg.SK, serverKeyCfg.PreSK)
 	if err != nil {
 		return fmt.Errorf("reading server configuration: %w", err)
 	}
@@ -63,7 +63,7 @@ func EnableStartup(cmd *cobra.Command, args []string) error {
 	}
 	crypto.CleanBytes(secrets.KEK)
 
-	boot := encodeBoot(serverKeyCfg.SK, serverKeyCfg.PreSK, secrets.VaultPath)
+	boot := encodeBoot(serverKeyCfg.SK, serverKeyCfg.PreSK, serverCfg.Path)
 	defer crypto.CleanBytes(boot)
 
 	if err := autostart.Enable(secrets.VaultPath, boot); err != nil {

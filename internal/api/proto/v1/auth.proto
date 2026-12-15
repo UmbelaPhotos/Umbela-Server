@@ -4,23 +4,17 @@ package umbela.v1;
 option go_package = "umbela-server/internal/api/pb";
 
 service AuthService {
-  // Prueba la posesión del secreto del servidor (QR)[cite: 11]
+  // Prueba la posesión del secreto del servidor (QR)
   rpc Identify(IdentifyRequest) returns (IdentifyResponse);
 
-  // Entrega la KEK, desbloquea la RAM y genera el token de sesión[cite: 11]
-  rpc Unlock(UnlockRequest) returns (UnlockResponse);
+  // Número al azar que la app firma para entrar
+  rpc Challenge(ChallengeRequest) returns (ChallengeResponse);
 
-  // Consulta el estado del Vault y la expiración del token
-  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
-
-  // Fuerza el bloqueo inmediato del Vault y destruye tokens en RAM
-  rpc Lock(LockRequest) returns (LockResponse);
+  // Comprueba la firma y entrega el token de sesión
+  rpc Login(LoginRequest) returns (LoginResponse);
 
   // Botón de pánico: apaga el servidor
   rpc Shutdown(ShutdownRequest) returns (ShutdownResponse);
-
-  // Autodestrucción: borra las llaves de la bóveda, las fotos ya no se pueden recuperar
-  rpc SelfDestruct(SelfDestructRequest) returns (SelfDestructResponse);
 }
 
 message IdentifyRequest {
@@ -30,29 +24,20 @@ message IdentifyResponse {
   bytes signature = 1;
 }
 
-message UnlockRequest {
-  bytes kek = 1;
+message ChallengeRequest {}
+message ChallengeResponse {
+  bytes nonce = 1;
 }
-message UnlockResponse {
+
+message LoginRequest {
+  bytes nonce = 1;
+  // Ed25519 de "umbela-login-v1" | nonce | SHA-256 del certificado
+  bytes signature = 2;
+}
+message LoginResponse {
   string session_token = 1;
-  int64 expires_at_unix = 2;
-}
-
-message GetStatusRequest {}
-message GetStatusResponse {
-  bool is_unlocked = 1;
-  int64 expires_at_unix = 2;
-}
-
-message LockRequest {}
-message LockResponse {
-  bool success = 1;
+  int64 expires_in_seconds = 2;
 }
 
 message ShutdownRequest {}
 message ShutdownResponse {}
-
-message SelfDestructRequest {
-  bytes kek = 1;
-}
-message SelfDestructResponse {}

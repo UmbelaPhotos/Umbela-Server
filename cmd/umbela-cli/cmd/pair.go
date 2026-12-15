@@ -49,7 +49,7 @@ func Pair(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("reading server key configuration: %w", err)
 	}
 
-	serverCfg, err :=config.LoadServerConfig(userSecrets.VaultPath, serverKeyCfg.SK, serverKeyCfg.PreSK)
+	serverCfg, err :=config.LoadServerConfig(serverKeyCfg.ServerPath, serverKeyCfg.SK, serverKeyCfg.PreSK)
 	if err != nil{
 		return fmt.Errorf("reading server configuration: %w", err)
 	}

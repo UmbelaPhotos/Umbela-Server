@@ -29,3 +29,18 @@ func InitRuntime(libPath string) error {
 	}
 	return nil
 }
+
+// SessionOptions asks for the GPU. Without one, or with a runtime built for the
+// CPU only, the models run on every CPU core.
+func SessionOptions() (*ort.SessionOptions, error) {
+	options, err := ort.NewSessionOptions()
+	if err != nil {
+		return nil, fmt.Errorf("creating session options: %w", err)
+	}
+	if cuda, err := ort.NewCUDAProviderOptions(); err == nil {
+		defer cuda.Destroy()
+		// It fails on a machine without one: the CPU then does it.
+		_ = options.AppendExecutionProviderCUDA(cuda)
+	}
+	return options, nil
+}

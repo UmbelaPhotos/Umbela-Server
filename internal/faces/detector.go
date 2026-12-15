@@ -95,13 +95,19 @@ func newDetector(model []byte, threshold float32) (*detector, error) {
 		}
 	}
 
+	options, err := SessionOptions()
+	if err != nil {
+		d.close()
+		return nil, err
+	}
+	defer options.Destroy()
 	d.session, err = ort.NewAdvancedSessionWithONNXData(
 		model,
 		[]string{inputs[0].Name},
 		names,
 		[]ort.ArbitraryTensor{d.input},
 		tensors,
-		nil,
+		options,
 	)
 	if err != nil {
 		d.close()

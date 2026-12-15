@@ -55,7 +55,7 @@ func StartServer(cmd *cobra.Command, args []string) error {
 	}
 	defer crypto.CleanBytes(serverKeyCfg.SK, serverKeyCfg.PreSK)
 
-	serverCfg, err := config.LoadServerConfig(secrets.VaultPath, serverKeyCfg.SK, serverKeyCfg.PreSK)
+	serverCfg, err := config.LoadServerConfig(serverKeyCfg.ServerPath, serverKeyCfg.SK, serverKeyCfg.PreSK)
 	if err != nil {
 		return fmt.Errorf("reading server configuration: %w", err)
 	}
@@ -64,7 +64,7 @@ func StartServer(cmd *cobra.Command, args []string) error {
 	}
 	crypto.CleanBytes(secrets.KEK)
 
-	boot := encodeBoot(serverKeyCfg.SK, serverKeyCfg.PreSK, secrets.VaultPath)
+	boot := encodeBoot(serverKeyCfg.SK, serverKeyCfg.PreSK, serverCfg.Path)
 	defer crypto.CleanBytes(boot)
 
 	child, err := daemon.Spawn(boot, "start", "--daemon")
@@ -104,17 +104,18 @@ func StartServer(cmd *cobra.Command, args []string) error {
 	}
 }
 
-// encodeBoot packs what the background server needs: len(SK) SK len(PreSK) PreSK folder.
-func encodeBoot(sk, preSK []byte, vaultPath string) []byte {
+// encodeBoot packs what the background server needs: len(SK) SK len(PreSK) PreSK and
+// the path of server.bin.
+func encodeBoot(sk, preSK []byte, serverPath string) []byte {
 	boot := []byte{byte(len(sk))}
 	boot = append(boot, sk...)
 	boot = append(boot, byte(len(preSK)))
 	boot = append(boot, preSK...)
-	return append(boot, vaultPath...)
+	return append(boot, serverPath...)
 }
 
 // decodeBoot is the inverse of encodeBoot. It copies the keys, so boot can be wiped afterwards.
-func decodeBoot(boot []byte) (sk, preSK []byte, vaultPath string, err error) {
+func decodeBoot(boot []byte) (sk, preSK []byte, serverPath string, err error) {
 	take := func() ([]byte, bool) {
 		if len(boot) == 0 || len(boot) < 1+int(boot[0]) {
 			return nil, false
@@ -142,12 +143,18 @@ func runDaemon(cmd *cobra.Command) error {
 	if err != nil || len(boot) == 0 {
 		return fmt.Errorf("reading key from parent: %v", err)
 	}
-	sk, preSK, vaultPath, err := decodeBoot(boot)
+	sk, preSK, serverPath, err := decodeBoot(boot)
 	crypto.CleanBytes(boot)
 	if err != nil {
 		return err
 	}
 	defer crypto.CleanBytes(sk, preSK)
+
+	serverCfg, err := config.LoadServerConfig(serverPath, sk, preSK)
+	if err != nil {
+		return fmt.Errorf("reading config file: %w", err)
+	}
+	vaultPath := serverCfg.DataDir
 
 	if err := daemon.Acquire(vaultPath); err != nil {
 		return err
@@ -158,9 +165,9 @@ func runDaemon(cmd *cobra.Command) error {
 	defer cancel()
 	go daemon.WatchStop(vaultPath, ctx.Done(), cancel)
 
-	serverCfg, err := config.LoadServerConfig(vaultPath, sk, preSK)
-	if err != nil {
-		return fmt.Errorf("reading config file: %w", err)
+	// A rotation left half done keeps the old key: the panic button looks for this one.
+	if err := serverCfg.Save(sk); err != nil {
+		return fmt.Errorf("saving config file: %w", err)
 	}
 
 	torController, err := tor.NewController(serverCfg)

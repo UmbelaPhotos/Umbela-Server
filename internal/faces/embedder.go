@@ -53,13 +53,19 @@ func newEmbedder(model []byte) (*embedder, error) {
 		e.close()
 		return nil, fmt.Errorf("creating output tensor: %w", err)
 	}
+	options, err := SessionOptions()
+	if err != nil {
+		e.close()
+		return nil, err
+	}
+	defer options.Destroy()
 	e.session, err = ort.NewAdvancedSessionWithONNXData(
 		model,
 		[]string{inputs[input].Name},
 		[]string{outputs[0].Name},
 		[]ort.ArbitraryTensor{e.input},
 		[]ort.ArbitraryTensor{e.output},
-		nil,
+		options,
 	)
 	if err != nil {
 		e.close()

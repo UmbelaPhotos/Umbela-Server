@@ -1,4 +1,5 @@
-// Package daemon runs the server as a background process, one per user folder.
+// Package daemon runs the server as a background process, one per user. A
+// userFolder is the path of the user files without extension.
 package daemon
 
 import (
@@ -6,20 +7,19 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 )
 
 // PIDPath is the file where the background server writes its process id.
-func PIDPath(userFolder string) string { return filepath.Join(userFolder, "server.pid") }
+func PIDPath(userFolder string) string { return userFolder + ".pid" }
 
 // StopPath is the file Terminate creates on Windows to ask the server to stop.
-func StopPath(userFolder string) string { return filepath.Join(userFolder, "server.stop") }
+func StopPath(userFolder string) string { return userFolder + ".stop" }
 
 // LockPath is the file the background server keeps locked while it runs.
-func LockPath(userFolder string) string { return filepath.Join(userFolder, "server.lock") }
+func LockPath(userFolder string) string { return userFolder + ".lock" }
 
 // held is the lock of this process; the OS frees it when the process dies, even in a crash.
 var held *os.File

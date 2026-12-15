@@ -1,3 +1,5 @@
+//go:build ai
+
 package ai
 
 import (

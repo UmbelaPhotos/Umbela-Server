@@ -1,41 +1,30 @@
 package vault
 
 import (
-	"fmt"
-	"os"
 	"path/filepath"
+	"strings"
 	"umbela-server/internal/config"
 )
 
-// FindUserFolder finds the folder whose server config opens with the KEK.
-func FindUserFolder(KEK []byte) (string, error) {
+// FindUser returns the path, without extension, of the key file that opens with
+// the KEK.
+func FindUser(KEK []byte) (string, error) {
 	umbelaDir, err := config.UmbelaDir()
-
 	if err != nil {
 		return "", err
 	}
 
-	entries, err := os.ReadDir(umbelaDir)
+	paths, err := filepath.Glob(filepath.Join(umbelaDir, "*.bin"))
 	if err != nil {
-		return "", fmt.Errorf("couldn't read umbela dir: %w", err)
+		return "", err
 	}
 
-	// Iter for every user directory
-	for _, entry := range entries {
-		if !entry.IsDir() {
-			continue // Ignore files
-		}
-
-		folderName := entry.Name()
-
-		folderPath := filepath.Join(umbelaDir, folderName)
-		
-        _, err := config.LoadServerKeyConfig(folderPath, KEK)
-		if err != nil{
+	for _, path := range paths {
+		userPath := strings.TrimSuffix(path, ".bin")
+		if _, err := config.LoadServerKeyConfig(userPath, KEK); err != nil {
 			continue
 		}
-
-		return folderPath, nil
+		return userPath, nil
 	}
 
 	return "", ErrUserNotFound

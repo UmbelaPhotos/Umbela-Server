@@ -1,23 +1,17 @@
 # AI Models
 
-Umbela runs every model on your server with ONNX Runtime. You can add your own in ONNX format:
+> In this version `add-ai-model` takes **detection** and **classification** models. The face and search models are the bundled ones (YuNet, AdaFace and CLIP ViT-B/32 with its multilingual text half), which you can only turn off in the app; their sections below describe the formats custom ones had.
+
+Models run on your computer (`umbela-cli add` and `apply-ai`) and in the app. You can add your own in ONNX format:
 
 ```bash
-umbela-cli add-ai-model <model.onnx> --type <type> [--name <name>] [-t <threshold>]
+umbela-cli add-ai-model <model.onnx> --type detection|classification [--name <name>] [-t <threshold>]
 ```
 
-| Type | Bundled | How your models are used |
-|---|---|---|
-| `face_detection` | YuNet | Only one. A new one replaces it and **deletes all the people**, after asking you. |
-| `face_embedding` | AdaFace IR-18 | Only one, with the same rule. |
-| `search` | SigLIP 2 (see [Search](#search-search)) | You can add several and use one at a time: add it with `--default` or select it in the app. |
-| `detection` | None | All of them run. You turn their results on or off in the app. |
-| `classification` | None | All of them run. You turn their results on or off in the app. |
+The file is encrypted into the library, and the app checks its SHA-256 before using it.
 
-- `-t`, `--threshold` replaces the default threshold of the model (greater than 0 and at most 1). Search models have none.
-- `add-ai-model --set-defaults` goes back to the bundled face models.
-- Keep the file where it was: Umbela reads it from that path and rejects it if its content changes.
-- All tensors are `float32` (except the token IDs of the search model) and images are planar (`NCHW`). Half precision inputs or outputs are not supported.
+- `-t`, `--threshold` replaces the default threshold of the model (greater than 0 and at most 1).
+- All tensors are `float32` and images are planar (`NCHW`). Half precision inputs or outputs are not supported.
 
 ## Face detection (`face_detection`)
 
@@ -50,7 +44,7 @@ The model must be SigLIP 2 base (patch 16, 224 px) with both encoders in one fil
 | Inputs | `input_ids`: `int64 [batch, 64]`. `pixel_values`: `[batch, 3, 224, 224]`, RGB from -1 to 1. Each one must accept a batch of 0. |
 | Outputs | `text_embeds` and `image_embeds`: `[batch, D]`, with the same `D`. |
 
-The bundled search model (SigLIP 2 by Google, Apache-2.0) is not inside the executable: the downloads and packages ship it in a `models` folder. If you build from source, run `sh packaging/fetch-models.sh models` and point `UMBELA_SEARCH_MODELS` to that folder, or keep it next to the executable.
+The bundled search model (CLIP ViT-B/32 by OpenAI, MIT, with the multilingual text half of sentence-transformers, Apache-2.0) is not inside the executable: the downloads and packages ship it in a `models` folder. If you build from source, run `sh packaging/fetch-models.sh models` and point `UMBELA_SEARCH_MODELS` to that folder, or keep it next to the executable.
 
 ## Detection and classification (`detection`, `classification`)
 
@@ -86,4 +80,4 @@ onnx.helper.set_model_props(model, {
 onnx.save(model, "model.onnx")
 ```
 
-The server runs these models in the background while it is unlocked; see [internal/ai](../internal/ai/README.md) for how.
+These models run on your computer and in the app, never on the running server; see [internal/ai](../internal/ai/README.md) for how.

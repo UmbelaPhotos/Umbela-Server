@@ -26,33 +26,21 @@ func Run(ctx context.Context, cfg *config.ServerConfig, sk []byte, torCtrl *tor.
 	ctx, shutdown := context.WithCancel(ctx)
 	defer shutdown()
 
-	// 1. Iniciar Almacenes en RAM
-	sessionStore := auth.NewSessionStore()
-	v := vault.NewVault(cfg.DataDir, nil) // locked until Unlock
-	lock := &autolock{v: v, sessions: sessionStore}
+	// 1. La base de datos: todo lo privado va cifrado en ella
+	userVault := vault.NewVault(cfg.DBPath, cfg.FilesDir)
+	if err := userVault.SetUp(); err != nil {
+		return fmt.Errorf("opening the database: %w", err)
+	}
+	defer func() {
+		if err := userVault.ShutDown(); err != nil {
+			fmt.Printf("closing the database: %v\n", err)
+		}
+	}()
 
-	// 2. Configurar Interceptor (requiere Bearer token en RAM)
-	authInterceptor := interceptors.NewAuthInterceptor(sessionStore)
-	// Phone uploads are whole photos: the default 4 MB cap is too small.
-	connectOpts := connect.WithHandlerOptions(
-		connect.WithInterceptors(authInterceptor),
-		connect.WithReadMaxBytes(64<<20),
-	)
+	// 2. Los handlers
+	mux := newMux(cfg, sk, userVault, shutdown)
 
-	// 3. Crear los Servidores (handlers) inyectando dependencias
-	authHandlerImpl := NewAuthServer(v, sessionStore, lock, cfg, sk, shutdown)
-	photoHandlerImpl := NewPhotoServer(v)
-
-	// 4. Montar Enrutador (Mux)
-	mux := http.NewServeMux()
-
-	authPath, authHandler := pbconnect.NewAuthServiceHandler(authHandlerImpl, connectOpts)
-	photoPath, photoHandler := pbconnect.NewPhotoServiceHandler(photoHandlerImpl, connectOpts)
-
-	mux.Handle(authPath, authHandler)
-	mux.Handle(photoPath, photoHandler)
-
-	// 5. HTTP/1.1 sobre TLS poscuántico
+	// 3. HTTP/1.1 sobre TLS poscuántico
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)
 
@@ -66,7 +54,7 @@ func Run(ctx context.Context, cfg *config.ServerConfig, sk []byte, torCtrl *tor.
 		Protocols: protocols,
 	}
 
-	// 6. Arrancar Tor
+	// 4. Arrancar Tor
 	if err := torCtrl.Start(ctx); err != nil {
 		return err
 	}
@@ -76,7 +64,7 @@ func Run(ctx context.Context, cfg *config.ServerConfig, sk []byte, torCtrl *tor.
 	listener := tls.NewListener(torCtrl.LocalListener(), tlsCfg)
 	fmt.Printf("Tor service listening on: %s\n", torCtrl.OnionAddress())
 
-	// 8. Apagado Limpio y Destrucción de Claves
+	// 5. Apagado limpio
 	stopChan := make(chan os.Signal, 1)
 	signal.Notify(stopChan, os.Interrupt, syscall.SIGTERM)
 
@@ -86,10 +74,6 @@ func Run(ctx context.Context, cfg *config.ServerConfig, sk []byte, torCtrl *tor.
 		}
 	}()
 
-	// The background worker starts when the vault is unlocked.
-	v.AttachBackgroundWorker(ctx)
-	go lock.run(ctx)
-
 	// A cancelled ctx stops the server too (the background process uses it on Windows).
 	select {
 	case <-stopChan:
@@ -97,15 +81,23 @@ func Run(ctx context.Context, cfg *config.ServerConfig, sk []byte, torCtrl *tor.
 	}
 	fmt.Println("\nShutting down server and removing RAM...")
 
-	sessionStore.DestroyAll()
-	if err := v.Lock(); err != nil {
-		fmt.Printf("locking the vault: %v\n", err)
-	}
-	if err := v.ShutDown(); err != nil {
-		fmt.Printf("closing the vault: %v\n", err)
-	}
-
+	// The server goes first, so no request is using the database when it closes.
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	return httpServer.Shutdown(shutdownCtx)
+}
+
+// newMux wires the services: all of them but the login need its token.
+func newMux(cfg *config.ServerConfig, sk []byte, userVault *vault.Vault, shutdown context.CancelFunc) *http.ServeMux {
+	sessionStore := auth.NewSessionStore() // en RAM
+	connectOpts := connect.WithHandlerOptions(
+		connect.WithInterceptors(interceptors.NewAuthInterceptor(sessionStore)),
+		// Phone uploads are whole photos: the default 4 MB cap is too small.
+		connect.WithReadMaxBytes(64<<20),
+	)
+
+	mux := http.NewServeMux()
+	mux.Handle(pbconnect.NewAuthServiceHandler(NewAuthServer(sessionStore, cfg, sk, shutdown), connectOpts))
+	mux.Handle(pbconnect.NewSyncServiceHandler(NewSyncServer(userVault), connectOpts))
+	return mux
 }

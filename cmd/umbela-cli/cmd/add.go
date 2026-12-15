@@ -35,13 +35,20 @@ func AddImages(cmd *cobra.Command, args []string) error {
 	}
 	fmt.Printf("Processing images in path: %v\n", addImagesPath)
 
-	vaultCfg, err := config.LoadVaultConfig(userSecrets.VaultPath, userSecrets.KEK)
+	serverKeyCfg, err := config.LoadServerKeyConfig(userSecrets.VaultPath, userSecrets.KEK)
+	if err != nil {
+		return fmt.Errorf("reading server key configuration: %w", err)
+	}
+	defer crypto.CleanBytes(serverKeyCfg.SK, serverKeyCfg.PreSK)
 
-	userVault := vault.NewVault(userSecrets.VaultPath, vaultCfg)
-	
-	err = userVault.AddPhotos(ctx, addImagesPath, !noAlbums)
-	if err != nil{
-		return nil
+	serverCfg, err := config.LoadServerConfig(serverKeyCfg.ServerPath, serverKeyCfg.SK, serverKeyCfg.PreSK)
+	if err != nil {
+		return fmt.Errorf("reading server configuration: %w", err)
+	}
+
+	err = vault.AddPhotos(ctx, serverCfg.DBPath, serverCfg.FilesDir, addImagesPath, !noAlbums, userSecrets.KEK)
+	if err != nil {
+		return err
 	}
 
 	return nil

@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"umbela-server/internal/crypto"
 )
-func readHelper[T any](dataDir string, name string, KEK []byte) (*T, error) {
-	configPath := filepath.Join(dataDir, name)
-	fileBytes, err := os.ReadFile(configPath)
+func readHelper[T any](path string, KEK []byte) (*T, error) {
+	name := filepath.Base(path)
+	fileBytes, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("reading %s: %w", name, err)
 	}

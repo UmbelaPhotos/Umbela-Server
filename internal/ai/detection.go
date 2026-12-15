@@ -8,8 +8,8 @@ import (
 	"math"
 	"slices"
 
+	pb "umbela-server/internal/api/pb"
 	"umbela-server/internal/faces"
-	"umbela-server/internal/models"
 
 	"golang.org/x/image/draw"
 )
@@ -26,7 +26,7 @@ type object struct {
 }
 
 // detect returns the objects of a photo, best score first.
-func (y *yolo) detect(img image.Image) ([]*models.PhotoDetection, error) {
+func (y *yolo) detect(img image.Image) ([]*pb.FoundObject, error) {
 	// The photo goes centered, keeping its aspect ratio, over gray.
 	b := img.Bounds()
 	scale := math.Min(float64(y.width)/float64(b.Dx()), float64(y.height)/float64(b.Dy()))
@@ -64,19 +64,18 @@ func (y *yolo) detect(img image.Image) ([]*models.PhotoDetection, error) {
 		found = append(found, object{faces.Rect{X1: cx - bw/2, Y1: cy - bh/2, X2: cx + bw/2, Y2: cy + bh/2}, class, score})
 	}
 
-	relative := func(v float32, offset, size int) float64 {
-		return max(0, min(1, float64(v-float32(offset))/float64(size)))
+	relative := func(v float32, offset, size int) float32 {
+		return max(0, min(1, (v-float32(offset))/float32(size)))
 	}
-	var detections []*models.PhotoDetection
-	for i, o := range suppress(found) {
-		detections = append(detections, &models.PhotoDetection{
-			Number:     i,
+	var detections []*pb.FoundObject
+	for _, o := range suppress(found) {
+		detections = append(detections, &pb.FoundObject{
 			Label:      y.names[o.class],
-			BBoxMinX:   relative(o.box.X1, left, w),
-			BBoxMinY:   relative(o.box.Y1, top, h),
-			BBoxMaxX:   relative(o.box.X2, left, w),
-			BBoxMaxY:   relative(o.box.Y2, top, h),
-			Confidence: float64(o.score),
+			MinX:       relative(o.box.X1, left, w),
+			MinY:       relative(o.box.Y1, top, h),
+			MaxX:       relative(o.box.X2, left, w),
+			MaxY:       relative(o.box.Y2, top, h),
+			Confidence: o.score,
 		})
 	}
 	return detections, nil
