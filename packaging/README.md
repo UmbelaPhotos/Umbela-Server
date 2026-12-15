@@ -12,7 +12,7 @@ Files used by the release workflow (`.github/workflows/release.yml`) to build th
 | System | Built on | Contents |
 |---|---|---|
 | Linux amd64 / arm64 | Ubuntu (x86 and ARM runners) | Packages and a `.tar.gz` with the executable, `libonnxruntime.so.*` and `models/`. |
-| macOS arm64 / amd64 | macOS | `.tar.gz` with the executable and `models/`; on Apple Silicon also ONNX Runtime. |
+| macOS arm64 | macOS | `.tar.gz` with the executable, `models/` and ONNX Runtime. |
 | Windows amd64 | MSYS2 UCRT64 | `.zip` with the executable, its DLLs, ONNX Runtime, the Visual C++ runtime, `models/` and the Tor Expert Bundle (`tor/`, `data/`). |
 
 ## Pinned dependencies

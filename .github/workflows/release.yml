@@ -88,8 +88,6 @@ jobs:
       matrix:
         include:
           - { arch: arm64, runner: macos-latest, ort_sha: 1031b36dd3bdaa8d976a6130d9cf2a05e9be320b93ae804f8427b91dc3432afc }
-          # ONNX Runtime has no macOS Intel build: this one cannot analyze, the phones do it.
-          - { arch: amd64, runner: macos-15-intel }
     runs-on: ${{ matrix.runner }}
     env:
       CGO_ENABLED: "1"
@@ -108,7 +106,6 @@ jobs:
           go-version-file: go.mod
 
       - name: ONNX Runtime Library
-        if: matrix.ort_sha != ''
         run: |
           d="onnxruntime-osx-arm64-${ORT_VERSION}"
           curl -fsSL --retry 3 -o ort.tgz "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/$d.tgz"
@@ -124,11 +121,7 @@ jobs:
         run: |
           mkdir -p dist
           go build -trimpath -ldflags "-s -w" -o umbela-cli ./cmd/umbela-cli
-          files="umbela-cli LICENSE models"
-          if [ -f "libonnxruntime.${ORT_VERSION}.dylib" ]; then
-            files="$files libonnxruntime.${ORT_VERSION}.dylib"
-          fi
-          tar -czf dist/umbela-cli-darwin-${{ matrix.arch }}.tar.gz $files
+          tar -czf dist/umbela-cli-darwin-${{ matrix.arch }}.tar.gz umbela-cli LICENSE models libonnxruntime.${ORT_VERSION}.dylib
 
       - uses: actions/upload-artifact@v4
         with:

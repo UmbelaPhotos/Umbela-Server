@@ -9,13 +9,12 @@ These links always point to the latest version:
 | Linux x86-64 | [umbela-cli-linux-amd64.tar.gz](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-linux-amd64.tar.gz) |
 | Linux ARM64 / Raspberry Pi | [umbela-cli-linux-arm64.tar.gz](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-linux-arm64.tar.gz) |
 | macOS Apple Silicon | [umbela-cli-darwin-arm64.tar.gz](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-darwin-arm64.tar.gz) |
-| macOS Intel | [umbela-cli-darwin-amd64.tar.gz](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-darwin-amd64.tar.gz) |
 | Windows x86-64 | [umbela-cli-windows-amd64.zip](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-windows-amd64.zip) |
 | Debian / Ubuntu (`.deb`), Fedora (`.rpm`), Arch (`.pkg.tar.zst`) | Their file names include the version, so pick them from the [**Releases**](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest) page. |
 
 Every file shows its SHA-256 on the release page; compare it with your download before running it.
 
-**Recommended:** download the file for your system from the [**Releases**](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest) page and install it as described below (or use the curl option after the table). Pick `amd64` for regular PCs and Intel Macs, and `arm64` for Apple Silicon, Raspberry Pi 3/4/5 and other ARM 64-bit machines.
+**Recommended:** download the file for your system from the [**Releases**](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest) page and install it as described below (or use the curl option after the table). Pick `amd64` for regular PCs, and `arm64` for Apple Silicon, Raspberry Pi 3/4/5 and other ARM 64-bit machines.
 
 ## Alternative: install with curl
 
@@ -133,7 +132,7 @@ sudo cp -R models /usr/local/lib/umbela/
    sudo xattr -dr com.apple.quarantine /usr/local/bin/umbela-cli /usr/local/lib/umbela
    ```
 
-> **Intel Macs:** the server works, but the AI features are not available, because ONNX Runtime does not publish a macOS Intel build.
+> **Intel Macs:** there is no download. ONNX Runtime does not publish a macOS Intel build and GitHub is retiring those runners. You can still [build it from source](#building-from-source).
 
 ## Windows
 
