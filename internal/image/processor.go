@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strconv"
 	"time"
@@ -187,30 +186,14 @@ func GenerateBlurhash(vipsImage *vips.ImageRef, originalWidth int) (string, erro
 	return bh, nil
 }
 
-func ExtractEXIF(srcPath string) (*EXIFData, error) {
-	f, err := os.Open(srcPath)
-	if err != nil {
-		return nil, fmt.Errorf("couldn't open the file: %w", err)
-	}
-	defer f.Close()
-
-	capturedAt := time.Now().Unix()
-	if info, err := f.Stat(); err == nil {
-		capturedAt = info.ModTime().Unix()
-	}
-
+func ExtractEXIF(srcPath string, data []byte, modTime time.Time) (*EXIFData, error) {
 	imageMetadata := &EXIFData{
 		Title:      filepath.Base(srcPath),
-		CapturedAt: capturedAt,
+		CapturedAt: modTime.Unix(),
 	}
 
-	x, err := exif.Decode(f)
+	x, err := exif.Decode(bytes.NewReader(data))
 	if err != nil {
-		if info, statErr := f.Stat(); statErr == nil {
-			imageMetadata.CapturedAt = info.ModTime().Unix()
-		} else {
-			imageMetadata.CapturedAt = time.Now().Unix()
-		}
 		return imageMetadata, nil
 	}
 
@@ -221,10 +204,6 @@ func ExtractEXIF(srcPath string) (*EXIFData, error) {
 
 	if capturedAt, err := x.DateTime(); err == nil && !capturedAt.IsZero() {
 		imageMetadata.CapturedAt = capturedAt.Unix()
-	} else if info, err := f.Stat(); err == nil {
-		imageMetadata.CapturedAt = info.ModTime().Unix()
-	} else {
-		imageMetadata.CapturedAt = time.Now().Unix()
 	}
 
 	if descTag, err := x.Get(exif.ImageDescription); err == nil {
@@ -243,18 +222,12 @@ func ExtractEXIF(srcPath string) (*EXIFData, error) {
 }
 
 // This only works with Google Takout's json format
-func ProcessMetadataJSON(srcPath string) (*EXIFData, error) {
+func ProcessMetadataJSON(srcPath string, data []byte) (*EXIFData, error) {
 	imageMetadata := &EXIFData{}
-
-	f, err := os.Open(srcPath)
-	if err != nil {
-		return nil, fmt.Errorf("openning the json file: %w", err)
-	}
-	defer f.Close()
 
 	var jsonMetadata GoogleMetadata
 
-	err = json.NewDecoder(f).Decode(&jsonMetadata)
+	err := json.NewDecoder(bytes.NewReader(data)).Decode(&jsonMetadata)
 
 	if err != nil {
 		fmt.Printf("Warning: Could not decode JSON: %s: %v\n", srcPath, err)

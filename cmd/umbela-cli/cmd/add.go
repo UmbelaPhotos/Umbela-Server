@@ -46,7 +46,7 @@ func AddImages(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("reading server configuration: %w", err)
 	}
 
-	err = vault.AddPhotos(ctx, serverCfg.DBPath, serverCfg.FilesDir, addImagesPath, !noAlbums, userSecrets.KEK)
+	err = vault.AddPhotos(ctx, serverCfg.DBPath, serverCfg.FilesDir, addImagesPath, !noAlbums, userSecrets.KEK, serverCfg.OldFilesDirs...)
 	if err != nil {
 		return err
 	}

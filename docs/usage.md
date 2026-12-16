@@ -10,7 +10,9 @@ Run these from a terminal. **You never type your username on the command line**:
 umbela-cli create
 ```
 
-Asks for a username, a password and its confirmation. It creates the database of your library and generates the Tor keys of your `.onion` address, which are stored encrypted inside the Vault. **The password cannot be changed yet.**
+Asks for a username, a password and its confirmation. It creates the database of your library and generates the Tor keys of your `.onion` address, which are stored encrypted inside the Vault.
+
+At the end it shows your **recovery key**: write it down. If you forget your password, `umbela-cli recover` asks for that key and lets you choose a new one.
 
 ## 2. Add your photos
 
@@ -18,14 +20,14 @@ Asks for a username, a password and its confirmation. It creates the database of
 umbela-cli add <path-to-images>
 ```
 
-The path can be a folder of regular images or a **Google Takeout ZIP** export. Both are supported. The command asks for your username and password first, and encrypts the photos on this computer. It can run while the server does.
+The path is a folder. It can hold regular images or the ZIPs of a **Google Takeout** export, which are read without extracting them. The command asks for your username and password first, and encrypts the photos on this computer. It can run while the server does.
 
 ```bash
 # Regular images
 umbela-cli add ~/Pictures/vacation
 
-# Google Takeout ZIP
-umbela-cli add ~/Downloads/takeout-20260101.zip
+# A folder with the ZIPs of a Google Takeout
+umbela-cli add ~/Downloads/takeout
 
 # Do not create albums from the folders
 umbela-cli add --no-albums ~/Pictures/vacation
@@ -66,7 +68,8 @@ Shows a QR code in the terminal. Scan it with the Umbela app, then press **Enter
 
 - The QR contains the private key that lets one phone reach your server, so it is shown on the terminal's alternate screen. When you finish or cancel, the QR and the pairing link **disappear** from the screen and from the scrollback.
 - Only paired devices can reach your `.onion` address: the Hidden Service uses Tor client authorization, so anyone without a paired key cannot even see that the service exists.
-- To pair another phone, run `pair` again. Each device gets its own key.
+- Press Enter once the app has scanned it, and give the phone a name (Enter alone picks a random one). Ctrl+C cancels and nothing is saved.
+- To pair another phone, run `pair` again. Each device gets its own key, and `remove-phone` removes one.
 - `pair` needs an interactive terminal, and a server that is already running must be restarted (`stop`, then `start`) to accept the new device.
 
 ## 4. Start the server
@@ -115,7 +118,7 @@ Starts the server like `start` and also makes it start by itself every time you 
 umbela-cli fresh-start
 ```
 
-Gives the server a new `.onion` address, identity and TLS certificate, and forgets every paired phone. Your photos are not touched. Use it if a phone was lost or you think the QR or the server's configuration leaked. The server must be stopped first. Afterwards run `pair` for each phone and then `start`.
+Gives the server a new `.onion` address, identity and TLS certificate, and forgets every paired phone. Your photos are not touched. Use it if you think the server's configuration leaked. For a lost phone or a QR someone saw, `remove-phone` is enough. The server must be stopped first. Afterwards run `pair` for each phone and then `start`.
 
 The **"Panic: stop server"** button of the app does the same from your phone and stops the server.
 
@@ -139,11 +142,11 @@ Every name is random: Umbela finds your Vault by trying your key on each `.bin` 
 
 Each `create` with a different username or password makes a new, separate Vault in the same folder, with its own database, keys, `.onion` address and paired phones. The commands open the Vault that matches the credentials you type.
 
-Every Vault listens on the same local port (`41110`), so only one server can run at a time on the same machine.
+The servers of several Vaults can run at the same time. Each one listens on the local port `41110`, or on the next free one if it is taken.
 
 ## Command-line reference
 
-Umbela uses [Cobra](https://github.com/spf13/cobra). Every command except `create` asks for your username and password.
+Umbela uses [Cobra](https://github.com/spf13/cobra). Every command except `create` and `recover` asks for your username and password.
 
 ```text
 umbela-cli [command] [flags]
@@ -151,10 +154,12 @@ umbela-cli [command] [flags]
   create                Initializes a new Vault: derives the KEK, generates the
                         Tor keys for the .onion address and creates the
                         database.
-  add <path>            Imports images or a Google Takeout ZIP into the Vault.
+  add <path>            Imports a folder of images or Google Takeout ZIPs.
                         Flag: --no-albums  do not create albums.
   pair                  Shows a QR code to authorize a phone. The QR disappears
                         from the screen when you finish.
+  remove-phone          Lists your paired phones and removes the one you pick.
+                        If the server is running, it restarts it.
   start                 Starts Tor and runs the
                         server in the background.
   stop                  Stops the background server and removes the startup.
@@ -162,6 +167,19 @@ umbela-cli [command] [flags]
                         log in. The key goes in the system keyring.
   fresh-start           New .onion address and server keys, forgets the paired
                         phones. The server must be stopped.
+  takeout <folder>      Saves your original photos, decrypted, in an empty
+                        folder, each with a .json of its metadata.
+  update-config         Shows your settings. Change one with
+                        update-config <key> <value>, with the server stopped:
+                          one-hop    true or false
+                          files-dir  folder for new photos. The ones you
+                                     have stay where they are.
+                          api-port   local port of the server.
+  change-password       Changes your username and password and encrypts your
+                        library again, with a new recovery key. The server must
+                        be stopped. If it is interrupted, run it again.
+  recover               Does the same with your recovery key instead of your
+                        password.
 ```
 
 `add` imports `.jpg`, `.jpeg`, `.png`, `.heic` and `.webp` files. A photo already in the Vault (same content) is skipped, but it is still added to the album of its folder (unless `--no-albums`).

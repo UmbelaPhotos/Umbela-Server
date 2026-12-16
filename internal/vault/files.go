@@ -18,6 +18,17 @@ func (v *Vault) path(name string) (string, error) {
 	return filepath.Join(v.files, name+".umb"), nil
 }
 
+// find returns where the file of a path is: the files folder or a previous one.
+func (v *Vault) find(path string) (string, bool) {
+	for _, dir := range append([]string{v.files}, v.old...) {
+		found := filepath.Join(dir, filepath.Base(path))
+		if _, err := os.Stat(found); err == nil {
+			return found, true
+		}
+	}
+	return path, false
+}
+
 // CheckName tells if a name can be used for a file.
 func (v *Vault) CheckName(name string) error {
 	_, err := v.path(name)
@@ -30,7 +41,7 @@ func (v *Vault) WriteFile(name string, data []byte) error {
 	if err != nil {
 		return err
 	}
-	if _, err := os.Stat(path); err == nil {
+	if _, ok := v.find(path); ok {
 		return ErrFileExists
 	}
 	tmp := path + ".tmp"
@@ -46,6 +57,7 @@ func (v *Vault) ReadFile(name string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	path, _ = v.find(path)
 	return os.ReadFile(path)
 }
 
@@ -55,6 +67,7 @@ func (v *Vault) RemoveFile(name string) error {
 	if err != nil {
 		return err
 	}
+	path, _ = v.find(path)
 	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}

@@ -64,6 +64,17 @@ func RequireAuth(next CommandRun) CommandRun {
 
         fmt.Println("Logged in")
 
+		if cmd.Name() != "change-password" {
+			pending, err := vault.PendingKEK(userFolder, KEK)
+			if err != nil {
+				return err
+			}
+			if pending != nil {
+				crypto.CleanBytes(pending)
+				return fmt.Errorf("a password change was left halfway, run umbela-cli change-password to finish it")
+			}
+		}
+
         ctx := cmd.Context()
         ctx = context.WithValue(ctx, CtxKeyKEK, KEK)
         ctx = context.WithValue(ctx, CtxKeyVaultPath, userFolder)

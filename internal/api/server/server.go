@@ -27,7 +27,7 @@ func Run(ctx context.Context, cfg *config.ServerConfig, sk []byte, torCtrl *tor.
 	defer shutdown()
 
 	// 1. La base de datos: todo lo privado va cifrado en ella
-	userVault := vault.NewVault(cfg.DBPath, cfg.FilesDir)
+	userVault := vault.NewVault(cfg.DBPath, cfg.FilesDir, cfg.OldFilesDirs...)
 	if err := userVault.SetUp(); err != nil {
 		return fmt.Errorf("opening the database: %w", err)
 	}

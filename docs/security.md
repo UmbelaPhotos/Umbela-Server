@@ -14,7 +14,7 @@ The photos and everything about them are encrypted **end to end**: the app, and 
 | Someone records the traffic to decrypt it later with a quantum computer | **Yes**, the contents. Not the metadata |
 | Someone who is not paired tries to reach the server | **Yes**, they cannot connect |
 | Someone has the Tor key of a paired phone (for example, a photo of the pairing QR) but not the password | **Yes.** Without the password they can only ask to log in. See [Login](#login) |
-| The phone is compromised, or stolen unlocked | **No** |
+| The phone is compromised, or stolen unlocked | **Partly.** With biometrics on, the app locks when it leaves the foreground, and `remove-phone` cuts the phone off from the server. Whoever gets in while the app is open, or has malware on the phone, can see the photos |
 
 For an emergency there are ways to [renew the server's credentials](#emergency-actions).
 
@@ -93,7 +93,7 @@ So a copy of the disk still shows: how many Vaults, photos and albums there are,
 │  │  │  ┌─ End to end encryption: the server cannot read what it stores
 ```
 
-The API listens only on `127.0.0.1:41110`. The embedded Tor publishes it as an onion service, so there is no port forwarding, public DNS or reverse proxy.
+The API listens only on `127.0.0.1`, on port `41110` or the next free one. The embedded Tor publishes it as an onion service, so there is no port forwarding, public DNS or reverse proxy.
 
 ### Client authorization
 
@@ -131,7 +131,7 @@ Reaching the server is not enough to use it: every method but `Identify` and the
 
 Neither the password nor the KEK travels, and the server keeps nothing that opens a photo. The certificate in the signature keeps it from being passed on to another server. Wrong signatures are answered one per second.
 
-So a **paired phone's key without the password** (for example, from a photo of the QR) cannot read, delete, upload or press panic. It can still ask for challenges and try passwords against `Login`, so use a strong one. `fresh-start` removes every paired phone.
+So a **paired phone's key without the password** (for example, from a photo of the QR) cannot read, delete, upload or press panic. It can still ask for challenges and try passwords against `Login`, so use a strong one. `remove-phone` removes one paired phone and `fresh-start` removes all of them.
 
 The token does not protect against whoever controls the server's computer: they can change the files directly.
 
@@ -207,11 +207,8 @@ The certificate travels encrypted, so recording traffic is not enough to see it:
 - **With `startup` on, anyone who controls your user session can start the server.** Any program that runs as your user can read the keyring entry. It gets the server's identity and keys, not the photos.
 - **The server can lose or hold back data.** Whoever controls it can delete rows and files, or return an older version of a row. The app only notices when the whole database went back.
 - **Sizes and dates are visible.** See [Data at rest](#data-at-rest).
-- **No way to revoke a single device.** `fresh-start` removes them all.
-- **No recovery key, and no way to change the password yet.** A lost password means lost photos.
-- **No export.** Keep your originals.
+- **The recovery key is the KEK.** Whoever has it can read your library and set a new password. Changing the password gives you a new one. Without the password and without the key, the photos are lost.
 - **Files of an interrupted upload stay on the server.** Nothing uses them and nothing removes them yet.
-- **ZIP imports leave plaintext for a while.** `add` extracts them into a temporary folder inside the source folder. It is removed afterwards, but not wiped.
 
 ### App
 

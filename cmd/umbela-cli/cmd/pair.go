@@ -7,7 +7,12 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"io"
+	"maps"
+	mrand "math/rand/v2"
 	"os"
+	"slices"
+	"strings"
 
 	"umbela-server/internal/config"
 	"umbela-server/internal/crypto"
@@ -104,15 +109,15 @@ func Pair(cmd *cobra.Command, args []string) error {
 		qrterminal.Generate(pairURI, qrterminal.L, os.Stdout)
 		fmt.Println("--------------------------------------------------")
 		fmt.Printf("URI raw: %s\n\n", pairURI)
-		fmt.Println("Press ENTER (or any key) once the app has scanned it to authorize this device.")
+		fmt.Println("Press ENTER once the app has scanned it to authorize this device.")
 		fmt.Println("Press q or Ctrl+C to cancel; nothing will be saved.")
 
 		k, err := waitKey()
 		if err != nil || k == keyCtrlC || k == 'q' || k == 'Q' {
 			break // cancelado: no se guarda
 		}
-		if k == keyIgnore {
-			continue // flechas, Esc, etc.: no cuentan
+		if k != '\r' && k != '\n' {
+			continue // solo Enter guarda
 		}
 		save = true
 		break
@@ -126,12 +131,62 @@ func Pair(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
+	name, err := readLine("Name for this phone (Enter for a random one): ")
+	if err != nil {
+		fmt.Println("\nPairing cancelled. The device was NOT authorized.")
+		return nil
+	}
+	if name = strings.TrimSpace(name); name == "" {
+		name = randomName(serverCfg.ClientNames)
+	}
+
+	if serverCfg.ClientNames == nil {
+		serverCfg.ClientNames = map[string]string{}
+	}
+	serverCfg.ClientNames[clientPub] = name
 	serverCfg.AuthorizedClients = append(serverCfg.AuthorizedClients, clientPub)
 	if err := serverCfg.Save(serverKeyCfg.SK); err != nil {
 		return fmt.Errorf("saving authorized client: %w", err)
 	}
-	fmt.Println("Device authorized. Restart the server for the change to take effect.")
+	fmt.Printf("%s authorized. Restart the server for the change to take effect.\n", name)
 	return nil
+}
+
+var phoneNames = []string{
+	"ajolote", "armadillo", "colibri", "coyote", "iguana", "jaguar", "lince", "manati",
+	"mapache", "ocelote", "quetzal", "tapir", "tlacuache", "tucan", "venado", "zorro",
+}
+
+// randomName picks a name that no other phone has.
+func randomName(taken map[string]string) string {
+	used := slices.Collect(maps.Values(taken))
+	for n := 1; ; n++ {
+		for _, i := range mrand.Perm(len(phoneNames)) {
+			name := phoneNames[i]
+			if n > 1 {
+				name = fmt.Sprintf("%s %d", name, n)
+			}
+			if !slices.Contains(used, name) {
+				return name
+			}
+		}
+	}
+}
+
+// readLine reads a line from the terminal. Ctrl+C returns io.EOF.
+func readLine(prompt string) (string, error) {
+	fd := int(os.Stdin.Fd())
+	old, err := term.MakeRaw(fd)
+	if err != nil {
+		return "", err
+	}
+	defer term.Restore(fd, old)
+
+	rw := struct {
+		io.Reader
+		io.Writer
+	}{os.Stdin, os.Stdout}
+	return term.NewTerminal(rw, prompt).ReadLine()
 }
 
 func waitKey() (byte, error) {

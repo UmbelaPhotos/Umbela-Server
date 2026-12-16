@@ -65,7 +65,12 @@ func (c *Controller) addOnionV3(t *tor.Tor, key ed25519.KeyPair) (*tor.OnionServ
 		return nil, fmt.Errorf("There's no clients")
 	}
 
-	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", c.config.APIPort))
+	// The port may be taken by the server of another user: try the next ones.
+	var ln net.Listener
+	var err error
+	for port := c.config.APIPort; port < c.config.APIPort+100 && ln == nil; port++ {
+		ln, err = net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	}
 	if err != nil {
 		return nil, fmt.Errorf("listen local: %w", err)
 	}
@@ -205,7 +210,7 @@ func (c *Controller) Stop() error {
 	return nil
 }
 
-// LocalListener devuelve el listener local en APIPort que bine abre en Start;
+// LocalListener devuelve el listener local (APIPort o el siguiente libre) que se abre en Start;
 // Tor reenvia ahi el trafico del servicio onion.
 func (c *Controller) LocalListener() net.Listener {
 	return c.onion.LocalListener

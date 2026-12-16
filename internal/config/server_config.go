@@ -15,12 +15,16 @@ type ServerConfig struct {
 	Path              string   `json:"path"`
 	DBPath            string   `json:"db_path"`
 	FilesDir          string   `json:"files_dir"`
+	// Previous FilesDir values: their files stay there and are still read.
+	OldFilesDirs      []string `json:"old_files_dirs,omitempty"`
 	APIPort           int      `json:"api_port"`
 	TorPort           int      `json:"tor_port"`
 	TorEnabled        bool     `json:"tor_enabled"`
 	OneHopTor         bool     `json:"one_hop_enabled"`
 	TorEd25519        []byte   `json:"tor_ed25519,omitempty"`
 	AuthorizedClients []string `json:"authorized_clients,omitempty"`
+	// Name of each phone, by its key in AuthorizedClients.
+	ClientNames       map[string]string `json:"client_names,omitempty"`
 	IdentitySecret    []byte   `json:"identity_secret"`
 	// Public key that proves who knows the password.
 	LoginKey          []byte   `json:"login_key"`
@@ -85,6 +89,7 @@ func (s *ServerConfig) Save(SK []byte) error {
 // replace takes the place of old: same file, same database, same password.
 func (s *ServerConfig) replace(old *ServerConfig) {
 	s.Path, s.DBPath, s.LoginKey = old.Path, old.DBPath, old.LoginKey
+	s.FilesDir, s.OldFilesDirs = old.FilesDir, old.OldFilesDirs
 }
 
 // findServerConfig looks for the server.bin of a user: the one its SK opens.

@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -21,8 +20,8 @@ import (
 
 // AddPhotos encrypts the photos of a folder into the vault. It works with the
 // server running or not.
-func AddPhotos(ctx context.Context, dbPath, filesDir, addImagesPath string, lastDirIsAlbum bool, KEK []byte) error {
-	userVault := NewVault(dbPath, filesDir)
+func AddPhotos(ctx context.Context, dbPath, filesDir, addImagesPath string, lastDirIsAlbum bool, KEK []byte, oldFilesDirs ...string) error {
+	userVault := NewVault(dbPath, filesDir, oldFilesDirs...)
 	if err := userVault.SetUp(); err != nil {
 		return err
 	}
@@ -37,16 +36,11 @@ func AddPhotos(ctx context.Context, dbPath, filesDir, addImagesPath string, last
 		return err
 	}
 
-	extractDir, err := os.MkdirTemp(addImagesPath, "umbela-extract-*")
-	if err != nil {
-		return fmt.Errorf("creating directory: %w", err)
-	}
-	defer os.RemoveAll(extractDir)
-
-	directoryFileGroups, err := ingestion.ScanDirectory(addImagesPath, extractDir, lastDirIsAlbum)
+	directoryFileGroups, closeZips, err := ingestion.ScanDirectory(addImagesPath, lastDirIsAlbum)
 	if err != nil {
 		return err
 	}
+	defer closeZips()
 
 	processor, err := image.NewProcessor(320, 0, 1080, 0)
 	if err != nil {

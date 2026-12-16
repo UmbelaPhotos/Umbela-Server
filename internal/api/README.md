@@ -1,6 +1,6 @@
 # api
 
-The network API that the app uses, built with [Connect](https://connectrpc.com) on top of Protocol Buffers. It only listens on `127.0.0.1:41110`; Tor forwards the `.onion` traffic there.
+The network API that the app uses, built with [Connect](https://connectrpc.com) on top of Protocol Buffers. It only listens on `127.0.0.1`, on port `41110` or the next free one; Tor forwards the `.onion` traffic there.
 
 | Folder | Contents |
 |---|---|

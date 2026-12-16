@@ -27,8 +27,8 @@ const aiMaxSide = 1920
 
 // ApplyAI runs the models over the photos still missing them. It works with the
 // server running or not.
-func ApplyAI(ctx context.Context, dbPath, filesDir string, KEK []byte) error {
-	userVault := NewVault(dbPath, filesDir)
+func ApplyAI(ctx context.Context, dbPath, filesDir string, KEK []byte, oldFilesDirs ...string) error {
+	userVault := NewVault(dbPath, filesDir, oldFilesDirs...)
 	if err := userVault.SetUp(); err != nil {
 		return err
 	}

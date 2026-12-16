@@ -14,13 +14,15 @@ import (
 type Vault struct {
 	dbPath string
 	files  string // folder of the .umb files, shared by every user
+	old    []string // previous folders, only read
 	db     *bun.DB
 }
 
-func NewVault(dbPath, filesDir string) *Vault {
+func NewVault(dbPath, filesDir string, oldFilesDirs ...string) *Vault {
 	return &Vault{
 		dbPath: dbPath,
 		files:  filesDir,
+		old:    oldFilesDirs,
 	}
 }
 

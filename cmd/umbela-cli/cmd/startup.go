@@ -87,6 +87,12 @@ func bootServer(ctx context.Context, vaultPath string) error {
 	}
 	defer crypto.CleanBytes(boot)
 
+	return launchServer(ctx, vaultPath, boot)
+}
+
+// launchServer starts the background server with what encodeBoot packed and waits
+// until the onion service is running.
+func launchServer(ctx context.Context, vaultPath string, boot []byte) error {
 	child, err := daemon.Spawn(boot, "start", "--daemon")
 	if err != nil {
 		return err

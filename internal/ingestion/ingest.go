@@ -44,24 +44,31 @@ func IngestPhotos(ctx context.Context, groups []*FileGroup, processor *image.Pro
 	jobs := make(chan *FileGroup, 100)
 	results := make(chan Result, 100)
 
-	var wg sync.WaitGroup
+	var wg, inFlight sync.WaitGroup
 	const numWorkers = 8
 
 	for range numWorkers {
 		wg.Go(func() {
 			for group := range jobs {
-				if ctx.Err() != nil {
-					return
+				if ctx.Err() == nil {
+					added, err := processGroup(ctx, group, processor, saver, move)
+					results <- Result{Group: group, Added: added, Err: err}
 				}
-				added, err := processGroup(ctx, group, processor, saver, move)
-				results <- Result{Group: group, Added: added, Err: err}
+				inFlight.Done()
 			}
 		})
 	}
 
 	go func() {
-		for _, g := range groups {
-			jobs <- g
+		// The ones with a .json first, so a copy without it is the duplicate.
+		for _, withJSON := range []bool{true, false} {
+			for _, g := range groups {
+				if (g.JSONPath != "") == withJSON {
+					inFlight.Add(1)
+					jobs <- g
+				}
+			}
+			inFlight.Wait()
 		}
 		close(jobs)
 	}()
@@ -92,7 +99,7 @@ func IngestPhotos(ctx context.Context, groups []*FileGroup, processor *image.Pro
 	for res := range results {
 		_ = bar.Add(1)
 		if res.Err != nil {
-			errLogs = append(errLogs, fmt.Sprintf("error processing %s: %v", res.Group.ImagePaths[0], res.Err))
+			errLogs = append(errLogs, fmt.Sprintf("error processing %s: %v", res.Group.ImagePath, res.Err))
 			failed++
 		} else if !res.Added {
 			skipped++
@@ -115,12 +122,12 @@ func IngestPhotos(ctx context.Context, groups []*FileGroup, processor *image.Pro
 
 // processGroup life cycle of a photo being processed
 func processGroup(ctx context.Context, group *FileGroup, processor *image.Processor, saver Saver, move bool) (bool, error) {
-	imagePath := group.ImagePaths[0]
+	imagePath := group.ImagePath
 	if imagePath == "" {
 		return false, nil
 	}
 
-	imageBytes, err := os.ReadFile(imagePath)
+	imageBytes, modTime, err := group.read(imagePath)
 	if err != nil {
 		return false, fmt.Errorf("reading image bytes: %w", err)
 	}
@@ -141,9 +148,12 @@ func processGroup(ctx context.Context, group *FileGroup, processor *image.Proces
 	var metadata *image.EXIFData
 	var metaErr error
 	if group.JSONPath != "" {
-		metadata, metaErr = image.ProcessMetadataJSON(group.JSONPath)
+		var jsonBytes []byte
+		if jsonBytes, _, metaErr = group.read(group.JSONPath); metaErr == nil {
+			metadata, metaErr = image.ProcessMetadataJSON(group.JSONPath, jsonBytes)
+		}
 	} else {
-		metadata, metaErr = image.ExtractEXIF(imagePath)
+		metadata, metaErr = image.ExtractEXIF(imagePath, imageBytes, modTime)
 	}
 
 	if metaErr != nil || metadata == nil {

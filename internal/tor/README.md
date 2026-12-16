@@ -6,7 +6,7 @@ Starts a Tor process, publishes the Vault's `.onion` service and stops it. It us
 
 1. `NewController` creates a temporary data folder (mode `0700`) that `Stop` deletes.
 2. `CreateOrRecoverKey` takes the Ed25519 key from the configuration, or creates it the first time (`umbela-cli create`).
-3. `Start` launches Tor, waits until it is connected and sends `ADD_ONION` with the key, the paired devices (`ClientAuthV3`) and port 80 forwarded to `127.0.0.1:41110`, where the API listens. bine does not support client authorization, so `addOnionV3` writes that command itself.
+3. `Start` launches Tor, waits until it is connected and sends `ADD_ONION` with the key, the paired devices (`ClientAuthV3`) and port 80 forwarded to `127.0.0.1:41110` (or the next free port), where the API listens. bine does not support client authorization, so `addOnionV3` writes that command itself.
 
 The key never touches Tor's data folder: it goes through the control port.
 

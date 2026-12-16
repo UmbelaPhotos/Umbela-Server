@@ -35,7 +35,7 @@ func ApplyAI(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("reading server configuration: %w", err)
 	}
 
-	return vault.ApplyAI(ctx, serverCfg.DBPath, serverCfg.FilesDir, userSecrets.KEK)
+	return vault.ApplyAI(ctx, serverCfg.DBPath, serverCfg.FilesDir, userSecrets.KEK, serverCfg.OldFilesDirs...)
 }
 
 func init() {

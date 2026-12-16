@@ -76,7 +76,7 @@ Download the file for your system from the [**Releases**](https://github.com/Umb
 
 ```bash
 umbela-cli create                   # create your encrypted Vault
-umbela-cli add ~/Pictures           # import a folder or a Google Takeout ZIP
+umbela-cli add ~/Pictures           # import a folder, it can contain Google Takeout ZIPs
 umbela-cli pair                     # scan the QR with the Umbela app
 umbela-cli start                    # bring your .onion service online
 ```
@@ -98,7 +98,7 @@ Each folder with a design worth explaining has its own README.
 
 | Path | Responsibility |
 |---|---|
-| `cmd/umbela-cli` | [Cobra](https://github.com/spf13/cobra) CLI: `create`, `add`, `pair`, `start`, `stop`, `startup` and `fresh-start`. |
+| `cmd/umbela-cli` | [Cobra](https://github.com/spf13/cobra) CLI: `create`, `add`, `pair`, `remove-phone`, `start`, `stop`, `startup`, `fresh-start`, `takeout`, `update-config`, `change-password` and `recover`. |
 | [`internal/vault`](internal/vault/README.md) | A user's encrypted rows and files, and `add`. |
 | [`internal/crypto`](internal/crypto/README.md) | Argon2id, AES-256-GCM, the encrypted format (the same as the app's), hashes and memory cleaning. |
 | [`internal/tor`](internal/tor/README.md) | Embedded Tor, the `.onion` service and one hop mode. |

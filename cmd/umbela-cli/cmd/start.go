@@ -13,6 +13,7 @@ import (
 	"umbela-server/internal/crypto"
 	"umbela-server/internal/daemon"
 	"umbela-server/internal/tor"
+	"umbela-server/internal/vault"
 
 	"github.com/briandowns/spinner"
 	"github.com/spf13/cobra"
@@ -160,6 +161,9 @@ func runDaemon(cmd *cobra.Command) error {
 		return err
 	}
 	defer daemon.Release(vaultPath)
+	if vault.Rekeying(vaultPath) {
+		return fmt.Errorf("a password change was left halfway, run umbela-cli change-password to finish it")
+	}
 
 	ctx, cancel := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()

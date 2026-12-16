@@ -58,7 +58,7 @@ The tarball installs still need libvips and Tor (see the sections below). To che
 
 ## Linux
 
-The packages install the `umbela` command system-wide and pull in everything it needs (libvips and Tor) automatically.
+The packages install the `umbela-cli` command system-wide and pull in everything it needs (libvips and Tor) automatically.
 
 ### Debian / Ubuntu: enable the Tor Project repository first
 
@@ -151,7 +151,7 @@ Then run it:
 .\umbela-cli.exe create
 ```
 
-To run `umbela` from any folder, add that folder to your `PATH`. Your data is kept in `C:\Users\<you>\.umbela`.
+To run `umbela-cli` from any folder, add that folder to your `PATH`. Your data is kept in `C:\Users\<you>\.umbela`.
 
 > The program is not signed yet, so Windows SmartScreen may show "Windows protected your PC". Choose **More info** and then **Run anyway**. Antivirus software may also warn about it because it starts Tor; the source code and the build are public in this repository.
 

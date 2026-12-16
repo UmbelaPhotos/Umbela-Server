@@ -66,7 +66,7 @@ jobs:
             nfpm package -p $fmt -f packaging/nfpm.yaml -t dist/
           done
 
-          # Plain download: the binary named `umbela` plus the library next to it.
+          # Plain download: the binary named `umbela-cli` plus the library next to it.
           mkdir -p stage
           cp dist/umbela-cli stage/umbela-cli
           cp dist/libonnxruntime.so "stage/libonnxruntime.so.${ORT_VERSION}"

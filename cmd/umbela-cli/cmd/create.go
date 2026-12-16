@@ -107,6 +107,10 @@ func CreateProfile(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	if err := showRecoveryKey(KEK); err != nil {
+		return err
+	}
+
 	fmt.Println("User saved correctly")
 	return nil
 }
