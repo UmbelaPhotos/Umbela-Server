@@ -16,6 +16,7 @@ import (
 	"github.com/schollz/progressbar/v3"
 	"github.com/uptrace/bun"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // rekeyPath is the file that exists while a password change is not finished:
@@ -185,6 +186,9 @@ func (r *rekeyer) pending(ctx context.Context) (rekeyRows, error) {
 			if err := proto.Unmarshal(data, &item); err != nil {
 				return out, fmt.Errorf("reading row %s: %w", row.ID, err)
 			}
+			if fromNewer(item.ProtoReflect()) {
+				return out, errors.New("your library has data from a newer version of Umbela, update umbela-cli and try again")
+			}
 			if done {
 				out.done = append(out.done, rekeyRow{row.ID, &item})
 			} else {
@@ -195,6 +199,25 @@ func (r *rekeyer) pending(ctx context.Context) (rekeyRows, error) {
 			return out, nil
 		}
 	}
+}
+
+// fromNewer tells if m has fields this version does not know. They could name
+// files, which would be left with the old KEK.
+func fromNewer(m protoreflect.Message) bool {
+	found := len(m.GetUnknown()) > 0
+	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
+		switch {
+		case fd.Message() == nil:
+		case fd.IsList():
+			for i := 0; i < v.List().Len() && !found; i++ {
+				found = fromNewer(v.List().Get(i).Message())
+			}
+		default:
+			found = found || fromNewer(v.Message())
+		}
+		return !found
+	})
+	return found
 }
 
 func fileNames(item *pb.Item) []string {

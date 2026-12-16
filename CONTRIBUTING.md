@@ -13,8 +13,8 @@ Open an issue with your operating system, the version, the steps to reproduce it
 You need [Go](https://go.dev/dl/) (the version in `go.mod`), a C compiler, `pkg-config` and [libvips](https://www.libvips.org). To run the server you also need `tor`.
 
 ```bash
-git clone https://github.com/UmbelaPhotos/Umbela-Server
-cd Umbela-Server
+git clone https://github.com/umbela-photos/umbela-server
+cd umbela-server
 CGO_ENABLED=1 go build -o umbela-cli ./cmd/umbela-cli
 ```
 
@@ -40,6 +40,6 @@ They run on every push and pull request. Tests must not depend on files or paths
 - Format with `gofmt`.
 - Add a test when you fix a bug or add behavior.
 - If you change how keys, encryption or authentication work, explain why in the pull request and update [docs/security.md](docs/security.md).
-- The `.proto` files are shared with the [app](https://github.com/UmbelaPhotos/Umbela-App): a change to the API needs both sides.
+- The `.proto` files are shared with the [app](https://github.com/umbela-photos/umbela-app): a change to the API needs both sides.
 
 By contributing you agree that your work is released under the [AGPL-3.0](LICENSE).

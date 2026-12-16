@@ -4,7 +4,7 @@
 
 **Please do not open a public issue.** Report it privately through GitHub:
 
-**[Report a vulnerability](https://github.com/UmbelaPhotos/Umbela-Server/security/advisories/new)**
+**[Report a vulnerability](https://github.com/umbela-photos/umbela-server/security/advisories/new)**
 
 Only you and the maintainers can see the report. It helps to include:
 
@@ -28,6 +28,6 @@ Umbela is young: security fixes go into the latest version only.
 - Anything that reveals the server's IP address
 - Losing or corrupting a library
 
-What Umbela protects against, what it does not and its known limitations are in [docs/security.md](docs/security.md). Problems in the app go to [Umbela-App](https://github.com/UmbelaPhotos/Umbela-App/security/advisories/new).
+What Umbela protects against, what it does not and its known limitations are in [docs/security.md](docs/security.md). Problems in the app go to [umbela-app](https://github.com/umbela-photos/umbela-app/security/advisories/new).
 
 Umbela has not had an independent security audit.

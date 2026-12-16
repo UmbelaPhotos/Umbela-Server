@@ -1,4 +1,31 @@
-# AI Models
+# AI in Umbela
+
+The server cannot read the library, so the models run with your key: on your computer (`umbela-cli add` and `apply-ai`) or in the app on your phone, with ONNX Runtime. No photo, face or search leaves them.
+
+- **People:** faces are detected with YuNet, described with AdaFace (IR-18) and grouped by person.
+- **Search:** CLIP ViT-B/32, with its multilingual text model, finds photos from a sentence in the app, with an optional filter by person.
+- **Your own models:** `umbela-cli add-ai-model` adds detection and classification ONNX models. The app shows their boxes and labels, and runs them on all photos or on those you select.
+
+As a demonstration we added a YOLO26n face detector that we trained and two retinopathy classifiers.
+
+| Evaluation | Result |
+|---|---|
+| Our face detector, test set (6,818 images, 80,153 faces) | AP50 0.651, against 0.473 for YuNet |
+
+The detector test set comes from the same combined dataset used to train it, which may favor it. The classifiers are only a demo, not a medical device.
+
+<table>
+  <tr>
+    <td colspan="2" align="center"><img src="screenshots/face-detection.jpg" alt="Boxes of our face detector in the app" width="500"><br>Our face detector</td>
+    <td align="center"><img src="screenshots/models.jpg" alt="AI models screen" width="230"><br>Model switches</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/search-forest.jpg" alt="Search results for forrest" width="230"><br>Search: "forrest"</td>
+    <td align="center"><img src="screenshots/classification.jpg" alt="Labels of two classifiers on a retina image" width="230"><br>Two classifiers side by side</td>
+  </tr>
+</table>
+
+## Adding your own models
 
 > In this version `add-ai-model` takes **detection** and **classification** models. The face and search models are the bundled ones (YuNet, AdaFace and CLIP ViT-B/32 with its multilingual text half), which you can only turn off in the app; their sections below describe the formats custom ones had.
 

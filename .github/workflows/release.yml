@@ -4,6 +4,9 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+env:
+  LDFLAGS: -s -w -X umbela-server/cmd/umbela-cli/cmd.version=${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'dev' }}
+
 jobs:
   linux:
     strategy:
@@ -50,7 +53,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           mkdir -p dist
-          go build -trimpath -ldflags "-s -w" -o dist/umbela-cli ./cmd/umbela-cli
+          go build -trimpath -ldflags "$LDFLAGS" -o dist/umbela-cli ./cmd/umbela-cli
 
       - name: Install nfpm
         run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
@@ -120,7 +123,7 @@ jobs:
       - name: Compilation
         run: |
           mkdir -p dist
-          go build -trimpath -ldflags "-s -w" -o umbela-cli ./cmd/umbela-cli
+          go build -trimpath -ldflags "$LDFLAGS" -o umbela-cli ./cmd/umbela-cli
           tar -czf dist/umbela-cli-darwin-${{ matrix.arch }}.tar.gz umbela-cli LICENSE models libonnxruntime.${ORT_VERSION}.dylib
 
       - uses: actions/upload-artifact@v4
@@ -163,7 +166,7 @@ jobs:
       - name: Compilation
         run: |
           mkdir -p dist stage
-          go build -v -trimpath -ldflags "-s -w" -o stage/umbela-cli.exe ./cmd/umbela-cli
+          go build -v -trimpath -ldflags "$LDFLAGS" -o stage/umbela-cli.exe ./cmd/umbela-cli
 
       - name: umbela.exe dll's
         run: |

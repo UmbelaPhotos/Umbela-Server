@@ -108,6 +108,7 @@ Starts the server like `start` and also makes it start by itself every time you 
 
 - The server must be stopped first; if it is running, `startup` asks you to `stop` it.
 - `stop` removes the keyring entry and the startup program. To enable it again, run `startup`, which generates new keys.
+- While it is enabled, don't turn the server on with `start`: `start` generates a new key, so the server would no longer start at login. If the server is off, run `stop` and then `startup`.
 - It starts when you **log in**, not when the machine boots: the keyring only exists in your session. On Linux without a graphical session you can run `loginctl enable-linger <you>` so your user services start at boot, but the keyring must be unlocked then.
 - Without a keyring (a Linux machine with no Secret Service) `startup` fails and does nothing.
 - Read [Startup at login](security.md#startup-at-login) to know what the saved key gives access to.

@@ -44,7 +44,7 @@ func LibraryPath() string {
 	for _, dir := range dirs {
 		matches, err := filepath.Glob(filepath.Join(dir, pattern))
 		if err == nil && len(matches) > 0 {
-			return matches[0]
+			return matches[len(matches)-1] // the newest, if an update left the old one
 		}
 	}
 	return ""

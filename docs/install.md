@@ -6,22 +6,22 @@ These links always point to the latest version:
 
 | System | Download |
 |---|---|
-| Linux x86-64 | [umbela-cli-linux-amd64.tar.gz](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-linux-amd64.tar.gz) |
-| Linux ARM64 / Raspberry Pi | [umbela-cli-linux-arm64.tar.gz](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-linux-arm64.tar.gz) |
-| macOS Apple Silicon | [umbela-cli-darwin-arm64.tar.gz](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-darwin-arm64.tar.gz) |
-| Windows x86-64 | [umbela-cli-windows-amd64.zip](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-windows-amd64.zip) |
-| Debian / Ubuntu (`.deb`), Fedora (`.rpm`), Arch (`.pkg.tar.zst`) | Their file names include the version, so pick them from the [**Releases**](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest) page. |
+| Linux x86-64 | [umbela-cli-linux-amd64.tar.gz](https://github.com/umbela-photos/umbela-server/releases/latest/download/umbela-cli-linux-amd64.tar.gz) |
+| Linux ARM64 / Raspberry Pi | [umbela-cli-linux-arm64.tar.gz](https://github.com/umbela-photos/umbela-server/releases/latest/download/umbela-cli-linux-arm64.tar.gz) |
+| macOS Apple Silicon | [umbela-cli-darwin-arm64.tar.gz](https://github.com/umbela-photos/umbela-server/releases/latest/download/umbela-cli-darwin-arm64.tar.gz) |
+| Windows x86-64 | [umbela-cli-windows-amd64.zip](https://github.com/umbela-photos/umbela-server/releases/latest/download/umbela-cli-windows-amd64.zip) |
+| Debian / Ubuntu (`.deb`), Fedora (`.rpm`), Arch (`.pkg.tar.zst`) | Their file names include the version, so pick them from the [**Releases**](https://github.com/umbela-photos/umbela-server/releases/latest) page. |
 
 Every file shows its SHA-256 on the release page; compare it with your download before running it.
 
-**Recommended:** download the file for your system from the [**Releases**](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest) page and install it as described below (or use the curl option after the table). Pick `amd64` for regular PCs, and `arm64` for Apple Silicon, Raspberry Pi 3/4/5 and other ARM 64-bit machines.
+**Recommended:** download the file for your system from the [**Releases**](https://github.com/umbela-photos/umbela-server/releases/latest) page and install it as described below (or use the curl option after the table). Pick `amd64` for regular PCs, and `arm64` for Apple Silicon, Raspberry Pi 3/4/5 and other ARM 64-bit machines.
 
 ## Alternative: install with curl
 
 If you prefer the terminal, you can download and install the same files with curl. Pick your system:
 
 ```bash
-REPO=https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download
+REPO=https://github.com/umbela-photos/umbela-server/releases/latest/download
 
 # Linux (amd64 or arm64)
 ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
@@ -42,15 +42,15 @@ sudo cp -R models /usr/local/lib/umbela/
 On Windows (PowerShell):
 
 ```powershell
-curl.exe -fsSLO https://github.com/UmbelaPhotos/Umbela-Server/releases/latest/download/umbela-cli-windows-amd64.zip
+curl.exe -fsSLO https://github.com/umbela-photos/umbela-server/releases/latest/download/umbela-cli-windows-amd64.zip
 Expand-Archive umbela-cli-windows-amd64.zip -DestinationPath C:\Umbela
 Get-ChildItem C:\Umbela -Recurse | Unblock-File
 ```
 
-The `.deb` and `.rpm` packages include the version in their file name, so look up the exact name on the [Releases](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest) page, or let the GitHub CLI pick it:
+The `.deb` and `.rpm` packages include the version in their file name, so look up the exact name on the [Releases](https://github.com/umbela-photos/umbela-server/releases/latest) page, or let the GitHub CLI pick it:
 
 ```bash
-gh release download --repo UmbelaPhotos/Umbela-Server --pattern '*_amd64.deb'
+gh release download --repo umbela-photos/umbela-server --pattern '*_amd64.deb'
 sudo apt install ./umbela_*_amd64.deb
 ```
 

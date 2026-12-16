@@ -4,84 +4,93 @@
 
 # Umbela Server
 
-**Self-hosted photo library, encrypted end to end, served only over Tor.**
+## Out of Google storage?
 
-An alternative to Google Photos and Apple Photos that runs on your own computer: your photos, their metadata and your faces never leave it.
+**One executable, 4 commands and it's on!**
 
-![Go](https://img.shields.io/badge/Go-00ADD8?logo=go&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite&logoColor=white)
+No need for Docker, opening ports or tech skills. Your photos on your own computer, end-to-end encrypted, on your phone wherever you are.
+
+![Encryption](https://img.shields.io/badge/End--to--end-encrypted-success)
 ![Tor](https://img.shields.io/badge/Tor-Hidden%20Service%20v3-7D4698?logo=torproject&logoColor=white)
-![Encryption](https://img.shields.io/badge/AES--256--GCM-Argon2id-success)
-![Privacy](https://img.shields.io/badge/Privacy-First-blueviolet)
+![Go](https://img.shields.io/badge/Go-00ADD8?logo=go&logoColor=white)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
+
+[**Download**](https://github.com/umbela-photos/umbela-server/releases/latest) · [**Get the app**](https://github.com/umbela-photos/umbela-app/releases/latest) · [**Docs**](#documentation) · [**Security**](docs/security.md)
 
 </div>
 
 ---
 
-## What is Umbela?
+## As easy as one, two, three
 
-Umbela is a server for your photo library and the [Umbela app](https://github.com/UmbelaPhotos/Umbela-App) is how you browse it from your phone, from anywhere, without opening a port or trusting a cloud.
+You don't need to be a sysadmin to own your photos.
 
-- **Your library:** timeline by month, albums, places, favorites and a trash.
-- **End to end encrypted:** the server stores your photos and their data without being able to open them.
-- **Backup** of your phone's photos, and import of folders or a **Google Takeout** export.
-- **AI:** people, search by sentence and your own detection and classification models, see [AI in Umbela](#ai-in-umbela).
+1. **Download Umbela.** Put it on a computer you already have. That old laptop in the closet is perfect. Get it from the [Releases](https://github.com/umbela-photos/umbela-server/releases/latest) page: Linux, Windows, macOS and Raspberry Pi ([how to install](docs/install.md)).
 
-No cloud. No open ports. No public DNS.
+2. **Bring your photos.** Point it at a folder, or at your export from Google Photos. Albums come along.
 
-> **Status:** early development (`v0.0.x`), photos only (no video yet). The code has not been audited. Keep another copy of your photos.
+   ```bash
+   umbela-cli create                   # create your encrypted library
+   umbela-cli add ~/Pictures           # a folder, it can contain Google Takeout ZIPs
+   ```
 
-## Highlights
+3. **Scan a code.** Open the [app](https://github.com/umbela-photos/umbela-app), scan the QR, type your password.
 
-| Feature | Description |
+   ```bash
+   umbela-cli pair                     # shows the QR
+   umbela-cli start                    # and you're online
+   ```
+
+That's it. The first `start` can take a few minutes while Tor publishes your address. To have it start every time you log in, use [`umbela-cli startup`](docs/usage.md#6-start-at-login-optional).
+
+**No Docker · No monthly plan · No domain to buy · No router settings · No config files**
+
+## It feels like the gallery you already know
+
+<img src="docs/screenshots/search-forest.jpg" alt="Searching for photos of a forest in the Umbela app" width="240" align="right" />
+
+Scroll through your years, make albums, mark your favorites, see your photos on a map and find that photo from the forest by typing "forest". New photos back up by themselves when you're on Wi-Fi.
+
+There's no stack of services to assemble and keep alive on the other side. It's one program: you create your library, start it, and it takes care of the rest, including being reachable when you leave home.
+
+Running out of space? Plug in a bigger disk. That's the whole upgrade plan.
+
+Want to leave? `umbela-cli takeout` gives you back your original photos, with their metadata.
+
+<br clear="right" />
+
+## Private by default
+
+Your photos are **end-to-end encrypted**. They're locked with your password before they're stored, so not even your server can see them.
+
+- **Encrypted:** photos, previews, names, dates, places and albums, with AES-256-GCM and a key derived from your password with Argon2id.
+- **Only your phones get in:** the server is a Tor onion service that only answers the phones you paired, and they still have to prove they know the password.
+- **Nothing exposed:** no open ports, no public DNS, no cloud. There is an optional one hop mode that is faster, at the cost of not hiding the server's IP.
+- **If something goes wrong:** remove a phone, change your password, or replace the address and keys.
+
+What is protected, and what is not, is in [Security](docs/security.md).
+
+## The smart stuff, without the spying
+
+Search by describing a photo and see your pictures grouped by person. It all runs on your own phone and computer, so nobody is looking at your family's faces but you. You can also add your own detection and classification models.
+
+<div align="center">
+  <img src="docs/screenshots/face-detection.jpg" alt="Three people at a park table with a box drawn around each face" width="500" />
+</div>
+
+How it works, which models it uses and how to add yours: [AI in Umbela](docs/ai-models.md).
+
+## Where we are today
+
+Umbela is young, and we'd rather tell you now. **Keep another copy of your photos.**
+
+| Works today | Not yet |
 |---|---|
-| **End to end encrypted** | The app and `umbela-cli add` encrypt the photos and their metadata with keys derived from your password (Argon2id, AES-256-GCM). The server never receives them. |
-| **Tor-native** | Umbela launches and controls Tor and publishes a v3 onion service. Only the phones you paired can reach it (client authorization). One hop mode makes it fast, at the cost of not hiding the server's IP. |
-| **Emergency actions** | From the phone or the terminal: renew the onion address and server keys. |
-| **Simple install** | One Go executable. The packages bring libvips and Tor; the Windows zip brings everything. |
-
-The server only answers a paired phone that also proves it knows the password. What is protected, and what is not, is in [Security](docs/security.md).
-
-## AI in Umbela
-
-The server cannot read the library, so the models run with your key: on your computer (`umbela-cli add` and `apply-ai`) or in the app on your phone, with ONNX Runtime. No photo, face or search leaves them.
-
-- **People:** faces are detected with YuNet, described with AdaFace (IR-18) and grouped by person.
-- **Search:** CLIP ViT-B/32, with its multilingual text model, finds photos from a sentence in the app, with an optional filter by person.
-- **Your own models:** `umbela-cli add-ai-model` adds detection and classification ONNX models (see [AI Models](docs/ai-models.md)). The app shows their boxes and labels, and runs them on all photos or on those you select.
-
-As a demonstration we added a YOLO26n face detector that we trained and two retinopathy classifiers.
-
-| Evaluation | Result |
-|---|---|
-| Our face detector, test set (6,818 images, 80,153 faces) | AP50 0.651, against 0.473 for YuNet |
-
-The detector test set comes from the same combined dataset used to train it, which may favor it. The classifiers are only a demo, not a medical device.
-
-<table>
-  <tr>
-    <td colspan="2" align="center"><img src="docs/screenshots/face-detection.jpg" alt="Boxes of our face detector in the app" width="500"><br>Our face detector</td>
-    <td align="center"><img src="docs/screenshots/models.jpg" alt="AI models screen" width="230"><br>Model switches</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/search-forest.jpg" alt="Search results for forrest" width="230"><br>Search: "forrest"</td>
-    <td align="center"><img src="docs/screenshots/classification.jpg" alt="Labels of two classifiers on a retina image" width="230"><br>Two classifiers side by side</td>
-  </tr>
-</table>
-
-## Quick start
-
-Download the file for your system from the [**Releases**](https://github.com/UmbelaPhotos/Umbela-Server/releases/latest) page (Linux packages, macOS, Windows and Raspberry Pi; see [Installation](docs/install.md)), then:
-
-```bash
-umbela-cli create                   # create your encrypted Vault
-umbela-cli add ~/Pictures           # import a folder, it can contain Google Takeout ZIPs
-umbela-cli pair                     # scan the QR with the Umbela app
-umbela-cli start                    # bring your .onion service online
-```
-
-Every command asks for your username and password, never on the command line. The first `start` can take a few minutes while Tor publishes your address.
+| Photo timeline, albums, favorites and places | Videos |
+| Backup from your phone | An independent security audit |
+| Import from folders and Google Photos | |
+| Search by what's in the photo | |
+| Grouping by person | |
 
 ## Documentation
 
@@ -89,7 +98,7 @@ Every command asks for your username and password, never on the command line. Th
 |---|---|
 | [Installation](docs/install.md) | Downloads, Linux packages, macOS, Windows and building from source. |
 | [Usage](docs/usage.md) | Each command, where your data lives, several users and environment variables. |
-| [AI Models](docs/ai-models.md) | Adding your own ONNX models and the format each type needs. |
+| [AI](docs/ai-models.md) | The models Umbela uses, adding your own ONNX models and the format each type needs. |
 | [Security](docs/security.md) | Keys, end to end encryption, Tor, one hop mode, pairing and known limits. |
 
 ## Project structure
@@ -130,15 +139,9 @@ Each folder with a design worth explaining has its own README.
 
 ## Contributing
 
-Contributions, issues and feature requests are welcome.
+Bug reports, docs and code are all welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-If you find a **security vulnerability**, please do not open a public issue. Report it privately to the maintainers instead.
+If you find a **security vulnerability**, please do not open a public issue: see [SECURITY.md](SECURITY.md) to report it privately.
 
 ## License
 
